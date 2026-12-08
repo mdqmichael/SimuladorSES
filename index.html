@@ -294,8 +294,8 @@
 
     .input-grid {
       display: grid;
-      grid-template-columns: 1.35fr 1fr auto;
-      gap: 1rem;
+      grid-template-columns: 1.15fr 1fr 1.05fr auto;
+      gap: 0.9rem;
       align-items: end;
     }
 
@@ -1494,15 +1494,33 @@
 
             <div class="field-group">
               <label class="field-label" for="modalidadeSelect">
-                <span>Modalidade de Concorrência</span>
+                <span>Modalidade / Cota</span>
                 <span class="field-hint">Edital 001/2026</span>
               </label>
               <select id="modalidadeSelect" class="select-input">
                 <option value="ampla">Ampla Concorrência (Geral)</option>
-                <option value="negro">Cota Negros (10%)</option>
+                <option value="negro">Cota Negros — PPP (10%)</option>
                 <option value="pcd">Pessoa com Deficiência — PcD (10%)</option>
                 <option value="quilombola">Cota Quilombola (5%)</option>
                 <option value="indigena">Cota Indígena (5%)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="poloSelect">
+                <span>Polo / Lotação (Anexo II)</span>
+                <span class="field-hint">Ajuste regional</span>
+              </label>
+              <select id="poloSelect" class="select-input">
+                <option value="estadual">Média Estadual (Lista FGV)</option>
+                <option value="palmas">Palmas (404 vagas • 10,1/vaga)</option>
+                <option value="araguaina">Araguaína (202 vagas • 12,6/vaga)</option>
+                <option value="augustinopolis">Augustinópolis (152 vagas • 14,2/vaga)</option>
+                <option value="gurupi">Gurupi (202 vagas • 5,3/vaga)</option>
+                <option value="porto_nacional">Porto Nacional (242 vagas • 4,4/vaga)</option>
+                <option value="paraiso">Paraíso do TO (121 vagas • 5,4/vaga)</option>
+                <option value="miracema">Miracema (121 vagas • 3,8/vaga)</option>
+                <option value="dianopolis">Dianópolis (90 vagas • 5,2/vaga)</option>
               </select>
             </div>
 
@@ -1950,10 +1968,23 @@
       "TÉCNICO EM IMOBILIZAÇÃO ORTOPÉDICA": { label: "Técnico em Imobilização Ortopédica", vagas: 70, cr: 30 }
     };
 
+    const POLO_CONFIG = {
+      estadual: { label: "Média Estadual", mult: 1.00 },
+      palmas: { label: "Palmas", mult: Math.pow(10.11 / 7.91, 0.50) },
+      araguaina: { label: "Araguaína", mult: Math.pow(12.57 / 7.91, 0.50) },
+      augustinopolis: { label: "Augustinópolis", mult: Math.pow(14.16 / 7.91, 0.50) },
+      gurupi: { label: "Gurupi", mult: Math.pow(5.34 / 7.91, 0.45) },
+      porto_nacional: { label: "Porto Nacional", mult: Math.pow(4.40 / 7.91, 0.45) },
+      paraiso: { label: "Paraíso do TO", mult: Math.pow(5.36 / 7.91, 0.45) },
+      miracema: { label: "Miracema", mult: Math.pow(3.83 / 7.91, 0.45) },
+      dianopolis: { label: "Dianópolis", mult: Math.pow(5.17 / 7.91, 0.45) }
+    };
+
     // Estado Global da Aplicação
     const state = {
       cargoKey: "TÉCNICO EM ENFERMAGEM",
       cargoLabel: "Técnico em Enfermagem",
+      poloKey: "estadual",
       isCustomList: false,
       vagasImediatas: 1895,
       vagasCR: 1870,
@@ -2361,39 +2392,46 @@
         }
       }
 
-      const kMid = 0.5 * (kStart + kEnd);
-      const tieStd = Math.abs(kEnd - kStart) / Math.sqrt(12);
+      const poloCfg = POLO_CONFIG[state.poloKey] || POLO_CONFIG.estadual;
+      const regMult = state.cargoKey === "TÉCNICO EM ENFERMAGEM" && !state.isCustomList ? poloCfg.mult : 1.0;
 
-      // Parâmetros dos 3 Cenários calibrados com os sliders What-If
+      const kMidRaw = 0.5 * (kStart + kEnd);
+      const kMid = kMidRaw * regMult;
+      const tieStd = (Math.abs(kEnd - kStart) * regMult) / Math.sqrt(12);
+
+      // Parâmetros dos 3 Cenários calibrados com escalonamento fiscal (LRF), incerteza de lotação regional (Anexo II) e sliders What-If
       const dBase = state.desistenciaBase; // padrão 0.16
       const eBase = state.expansao4Anos;   // padrão 0.16
       const deltaShift = (dBase - 0.16) + 0.5 * (eBase - 0.16);
 
+      // Desvio estrutural combina risco fiscal/escalonamento de lotes + variância de concentração por município de lotação
+      const regSdFactor = state.poloKey === "estadual" ? 0.31 : 0.27;
+
       const scenarios = {
         pess: {
-          mu24: V0 * clamp(0.82 + 0.35 * deltaShift, 0.55, 1.15),
-          mu48: V0 * clamp(1.05 + 0.45 * (dBase - 0.16), 0.95, 1.35),
-          sd24: V0 * 0.08,
-          sd48: V0 * 0.075
+          mu24: V0 * clamp(0.50 + 0.35 * deltaShift, 0.30, 0.95),
+          mu48: V0 * clamp(0.85 + 0.45 * (dBase - 0.16), 0.65, 1.15),
+          sd24: V0 * (regSdFactor - 0.01),
+          sd48: V0 * regSdFactor
         },
         med: {
-          mu24: V0 * clamp(0.89 + dBase, 0.75, 1.65),
-          mu48: V0 * clamp(1.00 + dBase + eBase, 0.95, 2.20),
-          sd24: V0 * 0.105,
-          sd48: V0 * 0.13
+          mu24: V0 * clamp(0.62 + dBase, 0.45, 1.35),
+          mu48: V0 * clamp(0.80 + dBase + eBase, 0.70, 1.90),
+          sd24: V0 * (regSdFactor + 0.01),
+          sd48: V0 * (regSdFactor + 0.03)
         },
         otim: {
-          mu24: V0 * clamp(1.03 + 1.35 * dBase, 0.95, 2.10),
-          mu48: V0 * clamp(1.18 + 1.45 * dBase + 1.65 * eBase, 1.15, 2.85),
-          sd24: V0 * 0.125,
-          sd48: V0 * 0.165
+          mu24: V0 * clamp(0.83 + 1.35 * dBase, 0.70, 1.80),
+          mu48: V0 * clamp(0.96 + 1.45 * dBase + 1.55 * eBase, 0.95, 2.45),
+          sd24: V0 * (regSdFactor + 0.03),
+          sd48: V0 * (regSdFactor + 0.05)
         }
       };
 
       function calcProb(mu, sd) {
         if (isEliminated) return 0;
         const totalSd = Math.sqrt(sd * sd + tieStd * tieStd);
-        return clamp(normalCDF((mu - kMid) / Math.max(1, totalSd)), 0, 0.999);
+        return clamp(normalCDF((mu - kMid) / Math.max(1, totalSd)), 0, 0.998);
       }
 
       const pPes24 = calcProb(scenarios.pess.mu24, scenarios.pess.sd24);
@@ -2408,8 +2446,8 @@
       // Mistura Bayesiana Ponderada (25% Pessimista, 50% Realista/Médio, 25% Otimista)
       const prob2Anos = isEliminated ? 0 : (0.25 * pPes24 + 0.50 * pMed24 + 0.25 * pOpt24);
       const prob4Anos = isEliminated ? 0 : (0.25 * pPes48 + 0.50 * pMed48 + 0.25 * pOpt48);
-      // Probabilidade Geral (considerando 90% de taxa histórica de prorrogação de grandes concursos estaduais de saúde)
-      const probGeral = isEliminated ? 0 : (0.90 * prob4Anos + 0.10 * prob2Anos);
+      // Probabilidade Geral ponderando risco de não prorrogação ou contingenciamento parcial (75% ciclo 4a / 25% ciclo 2a)
+      const probGeral = isEliminated ? 0 : (0.75 * prob4Anos + 0.25 * prob2Anos);
 
       // Estimativa de Mês de Chamada por Cenário
       const mOpt = isEliminated ? null : estimateCallingMonth(kMid, scenarios.otim.mu24, scenarios.otim.mu48);
@@ -2422,7 +2460,11 @@
       const percentile = isEliminated ? 0 : clamp(((belowCount + 0.5 * equalCount) / N) * 100, 0.1, 99.9);
       const zScore = (score - mean) / std;
 
-      const cutoffMod = qa.cutoffs[modality] ?? qa.cutoffs.ampla;
+      let cutoffMod = qa.cutoffs[modality] ?? qa.cutoffs.ampla;
+      if (regMult !== 1.0 && modality === "ampla" && cands.length > 10) {
+        const adjRank = clamp(Math.round(qa.amplaCutoffRank / regMult), 1, N);
+        cutoffMod = cands[adjRank - 1].nota;
+      }
       const distCorte = score - cutoffMod;
       const distCR = score - minScore;
 
@@ -3187,6 +3229,16 @@
         const roundedScore = Math.round(score * 100) / 100;
         const sim = runSimulation(roundedScore, modSelect.value);
         renderSimulation(sim);
+      });
+
+      const poloSelect = document.getElementById("poloSelect");
+      poloSelect.addEventListener("change", () => {
+        state.poloKey = poloSelect.value;
+        const rawVal = notaInput.value.trim().replace(",", ".");
+        const score = parseFloat(rawVal);
+        if (!isNaN(score) && score >= 1 && score <= 90 && state.lastSim) {
+          renderSimulation(runSimulation(score, modSelect.value));
+        }
       });
 
       modSelect.addEventListener("change", () => {
