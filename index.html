@@ -663,6 +663,7 @@
     .results-section {
       display: none;
       animation: fadeIn 0.32s ease-out;
+      scroll-margin-top: 88px;
     }
 
     .results-section.visible {
@@ -1008,6 +1009,7 @@
     .bi-panel {
       display: none;
       animation: fadeIn 0.35s ease-out;
+      scroll-margin-top: 88px;
     }
 
     .bi-panel.open {
@@ -2659,7 +2661,7 @@
     const timelineOverlayPlugin = {
       id: "timelineOverlayPlugin",
       afterDatasetsDraw(chart, args, opts) {
-        if (!opts) return;
+        if (!opts || !opts.enabled) return;
         const { ctx, chartArea: { top, bottom, left, right }, scales: { x, y } } = chart;
         if (!x || !y) return;
 
@@ -2860,7 +2862,23 @@
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11, weight: "600" } } },
+            legend: {
+              position: "top",
+              labels: {
+                boxWidth: 14,
+                font: { size: 11, weight: "600" },
+                generateLabels(chart) {
+                  return chart.data.datasets.map((ds, i) => ({
+                    text: ds.label,
+                    fillStyle: i === 0 ? "rgba(30, 58, 95, 0.35)" : "#0b192c",
+                    strokeStyle: "#0b192c",
+                    lineWidth: 1.2,
+                    hidden: !chart.isDatasetVisible(i),
+                    datasetIndex: i
+                  }));
+                }
+              }
+            },
             tooltip: {
               callbacks: {
                 label: c => `${c.dataset.label}: ${String(c.parsed.y).replace(".", ",")}%`
@@ -2966,6 +2984,7 @@
               }
             },
             timelineOverlayPlugin: {
+              enabled: true,
               userPos: sim.isEliminated ? null : Math.round(sim.kMid)
             }
           },
