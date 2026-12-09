@@ -1885,51 +1885,7 @@
           </div>
         </div>
 
-        <!-- EXPLORADOR DA LISTA DE CLASSIFICAÇÃO -->
-        <div class="table-card">
-          <div class="section-head">
-            <h3>Explorador Interativo da Lista de Classificação</h3>
-            <span id="tableMetaCount">Consulte candidatos, notas por módulo e simule qualquer posição com 1 clique</span>
-          </div>
-          <div class="table-controls">
-            <input type="text" id="tableSearchInput" class="table-search" placeholder="Filtrar por nome, inscrição ou nota exata..." />
-            <select id="tableQuotaFilter" class="small-select" style="width:auto; min-width:190px; height:40px;">
-              <option value="all">Todas as Modalidades</option>
-              <option value="ampla_only">Somente Ampla</option>
-              <option value="negro">Cotistas Negros</option>
-              <option value="pcd">Cotistas PcD</option>
-              <option value="quilombola">Cotistas Quilombolas</option>
-              <option value="indigena">Cotistas Indígenas</option>
-            </select>
-            <button type="button" class="btn-secondary" id="btnJumpToUserRank" style="height:40px;">Ir para Minha Faixa de Nota</button>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Pos. Geral</th>
-                  <th>Inscrição</th>
-                  <th>Candidato(a)</th>
-                  <th>Mód. I</th>
-                  <th>Mód. II</th>
-                  <th>Nota Final</th>
-                  <th>Situação / Modalidade</th>
-                  <th>Ação</th>
-                </tr>
-              </thead>
-              <tbody id="tableBody"></tbody>
-            </table>
-          </div>
-
-          <div class="pagination-bar">
-            <span id="pageInfoText" class="tabular">Página 1</span>
-            <div style="display:flex; gap:0.45rem;">
-              <button type="button" class="btn-secondary" id="btnPrevPage">&larr; Anterior</button>
-              <button type="button" class="btn-secondary" id="btnNextPage">Próxima &rarr;</button>
-            </div>
-          </div>
-        </div>
+        <!-- EXPLORADOR DA LISTA MOVIDO PARA SEÇÃO FIXA FORA DO PAINEL DE BI -->
 
         <!-- NOTA METODOLÓGICA E TRANSPARÊNCIA -->
         <div class="method-card">
@@ -1940,6 +1896,55 @@
           <p><strong>1. Calibração Empírica e Reversão de Cotas:</strong> A distribuição de notas utiliza integralmente os registros oficiais do Resultado Preliminar da Prova Objetiva (FGV Conhecimento, Edital nº 001/2026 — SES/SECAD-TO), respeitando a ordem oficial de desempate (Nota Total &rarr; Módulo II Específico &rarr; Idade) e aplicando o critério jurídico de proporcionalidade, alternância e reversão de vagas remanescentes de cotas (10% PcD, 10% Negros, 5% Indígenas e 5% Quilombolas).</p>
           <p><strong>2. Modelo Atuarial de Sobrevivência e Variância Total:</strong> Para cada cenário macroadministrativo <em>s</em> e horizonte <em>T</em> (24 e 48 meses), a probabilidade de convocação é estimada via função de distribuição normal acumulada &Phi;((&mu;<sub>s</sub>(T) &minus; K<sub>efetivo</sub>) / &sigma;<sub>total</sub>), onde &sigma;<sub>total</sub> = &radic;(&sigma;<sub>s</sub>(T)&sup2; + &Delta;K<sub>empate</sub>&sup2; / 12) incorpora simultaneamente a incerteza orçamentária estadual e a variância uniforme dentro das faixas de empate de pontuação.</p>
           <p style="margin-bottom:0;"><strong>Aviso Legal:</strong> Esta ferramenta possui finalidade estritamente estatística, analítica e informativa, não substituindo publicações oficiais do Diário Oficial do Estado do Tocantins (DOE-TO), SECAD-TO, SES-TO ou FGV Conhecimento.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLORADOR FIXO DA LISTA DE CLASSIFICAÇÃO POR CARGO E COTA -->
+    <section id="explorerSection" style="margin-top: 1.5rem;">
+      <div class="table-card">
+        <div class="section-head">
+          <h3>Lista Oficial de Classificados por Cargo e Cota</h3>
+          <span id="tableMetaCount">Consulte a posição na cota e a posição geral (ampla) em tempo real</span>
+        </div>
+        <div class="table-controls">
+          <input type="text" id="tableSearchInput" class="table-search" placeholder="Filtrar por nome, inscrição ou nota exata..." />
+          <select id="tableQuotaFilter" class="small-select" style="width:auto; min-width:210px; height:40px;">
+            <option value="all">Todas as Modalidades</option>
+            <option value="ampla_only">Somente Ampla Concorrência</option>
+            <option value="negro">Cotistas Negros</option>
+            <option value="pcd">Cotistas PcD</option>
+            <option value="quilombola">Cotistas Quilombolas</option>
+            <option value="indigena">Cotistas Indígenas</option>
+          </select>
+          <button type="button" class="btn-secondary" id="btnJumpToUserRank" style="height:40px;">Ir para Minha Faixa de Nota</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pos. na Cota</th>
+                <th>Pos. Geral (Ampla)</th>
+                <th>Inscrição</th>
+                <th>Candidato(a)</th>
+                <th>Mód. I</th>
+                <th>Mód. II</th>
+                <th>Nota Final</th>
+                <th>Situação / Modalidade</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <span id="pageInfoText" class="tabular">Página 1</span>
+          <div style="display:flex; gap:0.45rem;">
+            <button type="button" class="btn-secondary" id="btnPrevPage">&larr; Anterior</button>
+            <button type="button" class="btn-secondary" id="btnNextPage">Próxima &rarr;</button>
+          </div>
         </div>
       </div>
     </section>
@@ -3208,15 +3213,22 @@
       const q = document.getElementById("tableSearchInput").value.trim();
       const mod = document.getElementById("tableQuotaFilter").value;
 
-      return state.candidates.filter(c => {
+      const byQuota = state.candidates.filter(c => {
         if (mod === "ampla_only" && (c.isNegro || c.isPcd || c.isQuilo || c.isIndig)) return false;
         if (mod === "negro" && !c.isNegro) return false;
         if (mod === "pcd" && !c.isPcd) return false;
         if (mod === "quilombola" && !c.isQuilo) return false;
         if (mod === "indigena" && !c.isIndig) return false;
-
-        return matchesSearchTerms(c, q);
+        return true;
       });
+
+      const ranked = byQuota.map((c, idx) => ({
+        ...c,
+        quotaRank: mod === "all" ? null : idx + 1
+      }));
+
+      if (!q) return ranked;
+      return ranked.filter(c => matchesSearchTerms(c, q));
     }
 
     function renderTable() {
@@ -3230,11 +3242,32 @@
       const tbody = document.getElementById("tableBody");
       const userScore = state.lastSim ? state.lastSim.score : null;
       const exactInsc = state.selectedCandidate ? state.selectedCandidate.insc : null;
+      const modEl = document.getElementById("tableQuotaFilter");
+      const modVal = modEl.value;
+      const modLabel = modEl.options[modEl.selectedIndex].text;
+
+      const metaEl = document.getElementById("tableMetaCount");
+      if (metaEl) {
+        const cargoLabel = state.cargoLabel || "Cargo";
+        metaEl.textContent = modVal === "all"
+          ? `${cargoLabel} • ${fmtNum(state.candidates.length)} aprovados na lista geral`
+          : `${cargoLabel} • ${modLabel}: ${fmtNum(filtered.length)} candidatos (Pos. na Cota vs. Pos. Geral)`;
+      }
+
+      const jumpBtn = document.getElementById("btnJumpToUserRank");
+      if (jumpBtn) {
+        jumpBtn.disabled = !state.lastSim;
+        jumpBtn.title = state.lastSim ? "Ir para a página da sua nota simulada" : "Calcule sua nota acima para localizar sua faixa na lista";
+      }
 
       tbody.innerHTML = slice.map(c => {
         const isHi = exactInsc ? (c.insc === exactInsc) : (userScore !== null && Math.abs(c.nota - userScore) < 1e-6);
+        const quotaBadge = c.quotaRank
+          ? `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:700;">${fmtNum(c.quotaRank)}º</span>`
+          : `<span style="color:#94a3b8;">--</span>`;
         return `
           <tr class="${isHi ? "highlight-row" : ""}">
+            <td class="tabular">${quotaBadge}</td>
             <td class="tabular"><strong>${fmtNum(c.rank)}º</strong></td>
             <td class="tabular">${c.insc}</td>
             <td>${c.nome}</td>
@@ -3328,6 +3361,8 @@
         document.getElementById("accBadge").textContent = "Base Oficial Pré-Calibrada ▾";
         document.getElementById("cargoHint").textContent = `${fmtNum(cfg.n)} aprovados • ${fmtNum(cfg.vagas)} vagas • ${Object.keys(cfg.lot).length} lotações`;
         recalibrateDataset();
+        state.tablePage = 1;
+        renderTable();
         const curScore = parseFloat(notaInput.value.trim().replace(",", "."));
         if (state.lastSim && !isNaN(curScore) && curScore >= 1 && curScore <= 90) {
           renderSimulation(runSimulation(curScore, modSelect.value));
@@ -3482,6 +3517,8 @@
           state.selectedCandidate = null;
           document.getElementById("selectedCandidateChip").classList.remove("visible");
           recalibrateDataset();
+          state.tablePage = 1;
+          renderTable();
           const curScore = parseFloat(notaInput.value.trim().replace(",", "."));
           if (!isNaN(curScore) && curScore >= 1 && curScore <= 90) {
             renderSimulation(runSimulation(curScore, modSelect.value));
