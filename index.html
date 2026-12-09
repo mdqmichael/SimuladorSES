@@ -3453,19 +3453,22 @@
       const lotsRaw = Object.entries(cfg.lot || {}).filter(([, v]) => v[0] > 0);
       const lots = lotsRaw.length > 0 ? lotsRaw : [["Estado do Tocantins (Geral)", [state.vagasImediatas, Math.max(state.vagasImediatas, state.candidates.length)]]];
 
+      const poolNeg = state.candidates.filter(c => c.isNegro);
+      const poolPcd = state.candidates.filter(c => c.isPcd);
+      const poolQuilo = state.candidates.filter(c => c.isQuilo);
+      const poolIndig = state.candidates.filter(c => c.isIndig);
+
       let pool = state.candidates;
       let vPoolTotal = state.vagasImediatas;
       if (qa) {
-        if (mod === "negro" && qa.negrosAll.length > 0) { pool = qa.negrosAll; vPoolTotal = qa.vNegro; }
-        else if (mod === "pcd" && qa.pcdsAll.length > 0) { pool = qa.pcdsAll; vPoolTotal = qa.vPcd; }
-        else if (mod === "quilombola" && qa.quilosAll.length > 0) { pool = qa.quilosAll; vPoolTotal = qa.vQuilo; }
-        else if (mod === "indigena" && qa.indigsAll.length > 0) { pool = qa.indigsAll; vPoolTotal = qa.vIndig; }
+        if (mod === "negro" && poolNeg.length > 0) { pool = poolNeg; vPoolTotal = qa.vNegro; }
+        else if (mod === "pcd" && poolPcd.length > 0) { pool = poolPcd; vPoolTotal = qa.vPcd; }
+        else if (mod === "quilombola" && poolQuilo.length > 0) { pool = poolQuilo; vPoolTotal = qa.vQuilo; }
+        else if (mod === "indigena" && poolIndig.length > 0) { pool = poolIndig; vPoolTotal = qa.vIndig; }
         else if (mod === "ampla") { vPoolTotal = qa.vAmplaEff; }
       }
 
-      const poolNeg = qa ? qa.negrosAll : [];
       const vNegTot = qa ? qa.vNegro : 0;
-      const poolPcd = qa ? qa.pcdsAll : [];
       const vPcdTot = qa ? qa.vPcd : 0;
 
       const Npool = Math.max(1, pool.length);
