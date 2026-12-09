@@ -2362,13 +2362,24 @@
       const quilosAll = cands.filter(c => c.isQuilo);
       const indigsAll = cands.filter(c => c.isIndig);
 
-      // Mapa de vagas da Ampla Efetiva por município
+      // Mapa de vagas da Ampla Efetiva por município (reversão local real dentro de cada lotação)
       const cfgCargo = getCargoCfg(state.cargoKey);
       const lotEntries = Object.entries(cfgCargo.lot || {}).filter(([, v]) => v[0] > 0);
-      const VlotTot = Math.max(1, lotEntries.reduce((a, [, v]) => a + v[0], 0));
       const cityVAmplaMap = {};
       lotEntries.forEach(([cname, [vCity]]) => {
-        cityVAmplaMap[cname] = Math.max(0, Math.round(vCity * (vAmplaEff / VlotTot)));
+        const cityList = cands.filter(c => c.city === cname);
+        const vPcdC = hasQuotas ? Math.round(vCity * 0.10) : 0;
+        const vNegC = hasQuotas ? Math.round(vCity * 0.10) : 0;
+        const vIndC = hasQuotas ? Math.round(vCity * 0.05) : 0;
+        const vQuiC = hasQuotas ? Math.round(vCity * 0.05) : 0;
+        const vAmpBaseC = Math.max(0, vCity - vPcdC - vNegC - vIndC - vQuiC);
+        const afterC = cityList.slice(Math.min(cityList.length, vAmpBaseC));
+        const revC =
+          Math.max(0, vPcdC - afterC.filter(c => c.isPcd).length) +
+          Math.max(0, vNegC - afterC.filter(c => c.isNegro).length) +
+          Math.max(0, vIndC - afterC.filter(c => c.isIndig).length) +
+          Math.max(0, vQuiC - afterC.filter(c => c.isQuilo).length);
+        cityVAmplaMap[cname] = Math.min(vCity, vAmpBaseC + revC);
       });
 
       // Pré-calcula posição bruta, entrada direta na Ampla e fila efetiva da cota (estadual e municipal)
