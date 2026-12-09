@@ -2265,6 +2265,16 @@
       const quilosAll = cands.filter(c => c.isQuilo);
       const indigsAll = cands.filter(c => c.isIndig);
 
+      // Pré-calcula a posição sequencial de cada candidato dentro de sua(s) cota(s) e da ampla exclusiva
+      let cN = 0, cP = 0, cQ = 0, cI = 0, cA = 0;
+      cands.forEach(c => {
+        c.rankNegro = c.isNegro ? ++cN : null;
+        c.rankPcd = c.isPcd ? ++cP : null;
+        c.rankQuilo = c.isQuilo ? ++cQ : null;
+        c.rankIndig = c.isIndig ? ++cI : null;
+        c.rankAmplaOnly = (!c.isNegro && !c.isPcd && !c.isQuilo && !c.isIndig) ? ++cA : null;
+      });
+
       // Corte de uma cota: se não há vagas reservadas (v <= 0) ou ninguém na modalidade, vale o corte da Ampla
       const quotaCutoff = (all, v) => {
         if (all.length === 0 || v <= 0) return amplaCutoffScore;
@@ -2675,11 +2685,11 @@
       const shareText = `Simulei minha nota (${fmtDec(sim.score)} pts - ${state.cargoLabel}) no Simulador Estatístico SES-TO 2026:\n• Probabilidade Geral: ${fmtPct(sim.probGeral)}\n• 1ª Chamada (Pós-Homologação): ${fmtPct(sim.prob1Chamada)}\n• Até 2 Anos: ${fmtPct(sim.prob2Anos)} | Até 4 Anos: ${fmtPct(sim.prob4Anos)}\nCalcule a sua também: ${shareUrl}`;
       document.getElementById("btnShareWa").href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
-      // Atualiza KPIs da Etapa 2
+      // Atualiza KPIs da Etapa 2 e a tabela fixa de candidatos
       updateBIKPIs(sim);
+      renderTable();
       if (state.biOpen) {
         renderAllCharts(sim);
-        renderTable();
       }
     }
 
@@ -3262,9 +3272,21 @@
 
       tbody.innerHTML = slice.map(c => {
         const isHi = exactInsc ? (c.insc === exactInsc) : (userScore !== null && Math.abs(c.nota - userScore) < 1e-6);
-        const quotaBadge = c.quotaRank
-          ? `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:700;">${fmtNum(c.quotaRank)}º</span>`
-          : `<span style="color:#94a3b8;">--</span>`;
+        let quotaBadge = "";
+        if (c.quotaRank) {
+          quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:700;">${fmtNum(c.quotaRank)}º</span>`;
+        } else {
+          const tags = [];
+          if (c.rankPcd) tags.push(`${fmtNum(c.rankPcd)}º PcD`);
+          if (c.rankNegro) tags.push(`${fmtNum(c.rankNegro)}º Negro`);
+          if (c.rankQuilo) tags.push(`${fmtNum(c.rankQuilo)}º Quil.`);
+          if (c.rankIndig) tags.push(`${fmtNum(c.rankIndig)}º Indíg.`);
+          if (tags.length) {
+            quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:700;">${tags.join(" • ")}</span>`;
+          } else {
+            quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:600;">${c.rankAmplaOnly ? fmtNum(c.rankAmplaOnly) + "º Ampla" : "Ampla"}</span>`;
+          }
+        }
         return `
           <tr class="${isHi ? "highlight-row" : ""}">
             <td class="tabular">${quotaBadge}</td>
