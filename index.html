@@ -1929,6 +1929,7 @@
               <tr>
                 <th>Pos. na Cota</th>
                 <th>Pos. Geral (Ampla)</th>
+                <th>Pos. no Município</th>
                 <th>Inscrição</th>
                 <th>Candidato(a)</th>
                 <th>Lotação / Cidade</th>
@@ -2361,14 +2362,28 @@
       const quilosAll = cands.filter(c => c.isQuilo);
       const indigsAll = cands.filter(c => c.isIndig);
 
-      // Pré-calcula a posição sequencial de cada candidato dentro de sua(s) cota(s) e da ampla exclusiva
+      // Pré-calcula a posição sequencial de cada candidato (estadual e dentro de seu município/cota)
       let cN = 0, cP = 0, cQ = 0, cI = 0, cA = 0;
+      const cityCounters = {};
       cands.forEach(c => {
         c.rankNegro = c.isNegro ? ++cN : null;
         c.rankPcd = c.isPcd ? ++cP : null;
         c.rankQuilo = c.isQuilo ? ++cQ : null;
         c.rankIndig = c.isIndig ? ++cI : null;
         c.rankAmplaOnly = (!c.isNegro && !c.isPcd && !c.isQuilo && !c.isIndig) ? ++cA : null;
+
+        if (c.city) {
+          const cc = cityCounters[c.city] || (cityCounters[c.city] = { tot: 0, n: 0, p: 0, q: 0, i: 0, a: 0 });
+          c.cityRank = ++cc.tot;
+          c.cityRankNegro = c.isNegro ? ++cc.n : null;
+          c.cityRankPcd = c.isPcd ? ++cc.p : null;
+          c.cityRankQuilo = c.isQuilo ? ++cc.q : null;
+          c.cityRankIndig = c.isIndig ? ++cc.i : null;
+          c.cityRankAmplaOnly = (!c.isNegro && !c.isPcd && !c.isQuilo && !c.isIndig) ? ++cc.a : null;
+        }
+      });
+      cands.forEach(c => {
+        c.cityTotal = c.city && cityCounters[c.city] ? cityCounters[c.city].tot : 0;
       });
 
       // Corte de uma cota: se não há vagas reservadas (v <= 0) ou ninguém na modalidade, vale o corte da Ampla
@@ -2635,11 +2650,53 @@
       const distCorte = score - cutoffMod;
       const distCR = score - minScore;
 
+      // Posição real no município selecionado (ou no município do candidato)
+      const activeCityName = (exactCand && exactCand.city) ? exactCand.city : (state.poloKey !== "estadual" ? state.poloKey : null);
+      let cityRank = null, cityTotal = 0, cityModRank = null, cityModTotal = 0;
+      if (activeCityName) {
+        const cityList = cands.filter(c => c.city === activeCityName);
+        cityTotal = cityList.length;
+        if (cityTotal > 0) {
+          if (exactCand && exactCand.city === activeCityName && exactCand.cityRank) {
+            cityRank = exactCand.cityRank;
+          } else {
+            const ch = cityList.filter(c => c.nota > score + 1e-6).length;
+            const ce = cityList.filter(c => Math.abs(c.nota - score) <= 1e-6).length;
+            cityRank = ce > 0 ? Math.round((ch + 1 + ch + ce) / 2) : ch + 1;
+          }
+          if (modality !== "ampla") {
+            const cModList = cityList.filter(c =>
+              (modality === "negro" && c.isNegro) ||
+              (modality === "pcd" && c.isPcd) ||
+              (modality === "quilombola" && c.isQuilo) ||
+              (modality === "indigena" && c.isIndig)
+            );
+            cityModTotal = cModList.length;
+            if (cityModTotal > 0) {
+              if (exactCand && exactCand.city === activeCityName) {
+                const idx = cModList.findIndex(c => c.insc === exactCand.insc);
+                cityModRank = idx >= 0 ? idx + 1 : null;
+              }
+              if (!cityModRank) {
+                const mh = cModList.filter(c => c.nota > score + 1e-6).length;
+                const me = cModList.filter(c => Math.abs(c.nota - score) <= 1e-6).length;
+                cityModRank = me > 0 ? Math.round((mh + 1 + mh + me) / 2) : mh + 1;
+              }
+            }
+          }
+        }
+      }
+
       return {
         score,
         modality,
         isEliminated,
         exactCand,
+        activeCityName,
+        cityRank,
+        cityTotal,
+        cityModRank,
+        cityModTotal,
         rankStart,
         rankEnd,
         rankMid,
@@ -2712,13 +2769,23 @@
           ? `${fmtNum(sim.rankMid)}º lugar geral`
           : `Faixa ${fmtNum(sim.rankStart)}º a ${fmtNum(sim.rankEnd)}º (~${fmtNum(sim.rankMid)}º)`;
         const namePrefix = sim.exactCand ? `${sim.exactCand.nome} • ` : "";
-        document.getElementById("diagHeadline").textContent = `${namePrefix}Nota ${fmtDec(sim.score)} pts • ${posText}`;
+        const cityHead = sim.activeCityName && sim.cityRank
+          ? (sim.cityModRank
+            ? ` • ${fmtNum(sim.cityModRank)}º ${MODALITY_NAMES[sim.modality]} em ${sim.activeCityName} (${fmtNum(sim.cityRank)}º geral no município)`
+            : ` • ${fmtNum(sim.cityRank)}º em ${sim.activeCityName} (de ${fmtNum(sim.cityTotal)})`)
+          : "";
+        document.getElementById("diagHeadline").textContent = `${namePrefix}Nota ${fmtDec(sim.score)} pts • ${posText}${cityHead}`;
         const modDetail = sim.modality !== "ampla" && sim.modalityRank
-          ? ` | Posição na ${MODALITY_NAMES[sim.modality]}: ~${fmtNum(sim.modalityRank)}º de ${fmtNum(sim.modalityTotal)}`
+          ? ` | Estadual na ${MODALITY_NAMES[sim.modality]}: ~${fmtNum(sim.modalityRank)}º de ${fmtNum(sim.modalityTotal)}`
           : ` | Modalidade: ${MODALITY_NAMES[sim.modality]}`;
-        document.getElementById("diagSubtext").textContent = insideImmediate
-          ? `Posição compatível com as ${fmtNum(V0)} vagas imediatas do edital${modDetail}.`
-          : `Posição no Cadastro Reserva (${fmtNum(Math.max(1, Math.round(sim.kMid - V0)))} posições após a linha das ${fmtNum(V0)} vagas imediatas)${modDetail}.`;
+        const citySub = sim.activeCityName && sim.cityRank
+          ? (sim.cityModRank
+            ? ` | Município (${sim.activeCityName}): ${fmtNum(sim.cityModRank)}º na cota (de ${fmtNum(sim.cityModTotal)}) e ${fmtNum(sim.cityRank)}º geral (de ${fmtNum(sim.cityTotal)})`
+            : ` | Município (${sim.activeCityName}): ${fmtNum(sim.cityRank)}º de ${fmtNum(sim.cityTotal)} aprovados`)
+          : "";
+        document.getElementById("diagSubtext").textContent = (insideImmediate
+          ? `Posição compatível com as ${fmtNum(V0)} vagas imediatas do edital${modDetail}${citySub}.`
+          : `Posição no Cadastro Reserva (${fmtNum(Math.max(1, Math.round(sim.kMid - V0)))} posições após a linha das ${fmtNum(V0)} vagas imediatas)${modDetail}${citySub}.`);
         document.getElementById("diagRightMeta").textContent = `Ordem Efetiva de Chamada: ~${fmtNum(sim.kMid)}º`;
       }
 
@@ -3394,10 +3461,21 @@
             quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:600;">${c.rankAmplaOnly ? fmtNum(c.rankAmplaOnly) + "º Ampla" : "Ampla"}</span>`;
           }
         }
+        const cityTags = [];
+        if (c.cityRankPcd) cityTags.push(`${fmtNum(c.cityRankPcd)}º PcD`);
+        if (c.cityRankNegro) cityTags.push(`${fmtNum(c.cityRankNegro)}º Negro`);
+        if (c.cityRankQuilo) cityTags.push(`${fmtNum(c.cityRankQuilo)}º Quil.`);
+        if (c.cityRankIndig) cityTags.push(`${fmtNum(c.cityRankIndig)}º Indíg.`);
+        const cityPosHtml = c.cityRank
+          ? (cityTags.length
+            ? `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#ecfdf5;color:#047857;font-weight:700;">${cityTags.join(" • ")}</span> <span style="color:#64748b;font-size:0.75rem;">(${fmtNum(c.cityRank)}º/${fmtNum(c.cityTotal)})</span>`
+            : `<span style="font-weight:600;color:#334155;">${fmtNum(c.cityRank)}º</span> <span style="color:#64748b;font-size:0.75rem;">de ${fmtNum(c.cityTotal)}</span>`)
+          : `<span style="color:#94a3b8;">--</span>`;
         return `
           <tr class="${isHi ? "highlight-row" : ""}">
             <td class="tabular">${quotaBadge}</td>
             <td class="tabular"><strong>${fmtNum(c.rank)}º</strong></td>
+            <td class="tabular">${cityPosHtml}</td>
             <td class="tabular">${c.insc}</td>
             <td>${c.nome}</td>
             <td>${c.city || "--"}</td>
