@@ -1948,6 +1948,85 @@
         </div>
       </div>
     </section>
+
+    <!-- ESTIMADOR POR CIDADES, FAIXAS DE CORTE E VAGAS DISPONÍVEIS POR NOTA -->
+    <section id="cityEstimatorSection" style="margin-top: 1.5rem;">
+      <div class="table-card">
+        <div class="section-head">
+          <div>
+            <h3>Estatísticas por Cidade, Faixas de Corte e Estimador de Vagas por Nota</h3>
+            <p style="font-size:0.82rem; color:var(--slate-500); margin-top:0.2rem;">
+              Estimativa estatística baseada nas vagas e inscritos oficiais de cada lotação (FGV) cruzados com a distribuição real de notas do cargo.
+            </p>
+          </div>
+          <span id="cityEstCargoBadge" class="acc-status-badge">Técnico em Enfermagem</span>
+        </div>
+
+        <div class="table-controls" style="background:var(--slate-50); padding:0.85rem; border-radius:var(--radius-sm); border:1px solid var(--slate-200); margin-bottom:1rem;">
+          <div style="display:flex; flex-direction:column; gap:0.25rem; min-width:170px;">
+            <label for="cityEstNota" style="font-size:0.74rem; font-weight:700; color:var(--slate-700);">Nota para Estimar (1 a 90)</label>
+            <input type="number" id="cityEstNota" class="small-input" min="1" max="90" step="0.1" value="60" />
+          </div>
+          <div style="display:flex; flex-direction:column; gap:0.25rem; min-width:210px;">
+            <label for="cityEstMod" style="font-size:0.74rem; font-weight:700; color:var(--slate-700);">Modalidade / Cota</label>
+            <select id="cityEstMod" class="small-select">
+              <option value="ampla">Ampla Concorrência</option>
+              <option value="negro">Cotas — Negros (10%)</option>
+              <option value="pcd">Cotas — PcD (10%)</option>
+              <option value="quilombola">Cotas — Quilombolas (5%)</option>
+              <option value="indigena">Cotas — Indígenas (5%)</option>
+            </select>
+          </div>
+          <button type="button" class="btn-primary" id="btnCalcCityEst" style="height:38px; align-self:flex-end; padding:0 1.15rem; font-size:0.84rem;">
+            Estimar Vagas e Cortes
+          </button>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:1.1rem;">
+          <div class="kpi-box">
+            <div class="kpi-label">Cidades Dentro do Corte</div>
+            <div class="kpi-val tabular" id="cityKpiCidades">--</div>
+            <div class="kpi-sub" id="cityKpiCidadesSub">Cidades onde sua nota atinge ou supera o corte base</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Vagas Imediatas Disponíveis (Est.)</div>
+            <div class="kpi-val tabular" id="cityKpiVagasImed">--</div>
+            <div class="kpi-sub" id="cityKpiVagasImedSub">Vagas imediatas ainda acessíveis para essa nota</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Vagas c/ Rotatividade 4 Anos (Est.)</div>
+            <div class="kpi-val tabular" id="cityKpiVagas4a">--</div>
+            <div class="kpi-sub" id="cityKpiVagas4aSub">Incluindo desistências e vacâncias projetadas</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Menor Corte Estimado no Cargo</div>
+            <div class="kpi-val tabular" id="cityKpiMenorCorte">--</div>
+            <div class="kpi-sub" id="cityKpiMenorCorteSub">Cidade com menor relação candidato/vaga</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cidade / Lotação</th>
+                <th>Vagas Oficiais</th>
+                <th>Inscritos (Cand./Vaga)</th>
+                <th>Aprovados Est.</th>
+                <th>Faixa de Corte (Otim. ↔ Cons.)</th>
+                <th>Prob. na Cidade</th>
+                <th>Vagas Disp. p/ Nota (Imed. / 4a)</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="cityTableBody"></tbody>
+          </table>
+        </div>
+        <p id="cityEstFootnote" style="font-size:0.75rem; color:var(--slate-500); margin-top:0.75rem; line-height:1.45;">
+          Nota metodológica: como o resultado preliminar da FGV divulga a classificação geral estadual sem separar por município, a distribuição local de aprovados é estimada proporcionalmente aos inscritos oficiais de cada lotação.
+        </p>
+      </div>
+    </section>
   </main>
 
   <!-- RODAPÉ INSTITUCIONAL E COMERCIAL OBRIGATÓRIO DE DESTAQUE -->
@@ -2685,9 +2764,14 @@
       const shareText = `Simulei minha nota (${fmtDec(sim.score)} pts - ${state.cargoLabel}) no Simulador Estatístico SES-TO 2026:\n• Probabilidade Geral: ${fmtPct(sim.probGeral)}\n• 1ª Chamada (Pós-Homologação): ${fmtPct(sim.prob1Chamada)}\n• Até 2 Anos: ${fmtPct(sim.prob2Anos)} | Até 4 Anos: ${fmtPct(sim.prob4Anos)}\nCalcule a sua também: ${shareUrl}`;
       document.getElementById("btnShareWa").href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
-      // Atualiza KPIs da Etapa 2 e a tabela fixa de candidatos
+      // Atualiza KPIs da Etapa 2, tabela fixa de candidatos e estimador por cidades
       updateBIKPIs(sim);
       renderTable();
+      const cityNotaEl = document.getElementById("cityEstNota");
+      const cityModEl = document.getElementById("cityEstMod");
+      if (cityNotaEl) cityNotaEl.value = sim.score;
+      if (cityModEl) cityModEl.value = sim.modality;
+      renderCityEstimator();
       if (state.biOpen) {
         renderAllCharts(sim);
       }
@@ -3331,6 +3415,126 @@
       renderSimulation(sim);
     }
 
+    // Estimador Estatístico por Cidade, Faixas de Corte e Vagas Disponíveis por Nota
+    function computeCityEstimates(score, mod) {
+      const cfg = getCargoCfg(state.cargoKey);
+      const qa = state.quotaAnalysis;
+      const lotsRaw = Object.entries(cfg.lot || {}).filter(([, v]) => v[0] > 0);
+      const lots = lotsRaw.length > 0 ? lotsRaw : [["Estado do Tocantins (Geral)", [state.vagasImediatas, Math.max(state.vagasImediatas, state.candidates.length)]]];
+
+      let pool = state.candidates;
+      let vPoolTotal = state.vagasImediatas;
+      if (qa) {
+        if (mod === "negro" && qa.negrosAll.length > 0) { pool = qa.negrosAll; vPoolTotal = qa.vNegro; }
+        else if (mod === "pcd" && qa.pcdsAll.length > 0) { pool = qa.pcdsAll; vPoolTotal = qa.vPcd; }
+        else if (mod === "quilombola" && qa.quilosAll.length > 0) { pool = qa.quilosAll; vPoolTotal = qa.vQuilo; }
+        else if (mod === "indigena" && qa.indigsAll.length > 0) { pool = qa.indigsAll; vPoolTotal = qa.vIndig; }
+        else if (mod === "ampla") { vPoolTotal = qa.vAmplaEff; }
+      }
+
+      const Npool = Math.max(1, pool.length);
+      const Vtot = Math.max(1, lots.reduce((a, [, v]) => a + v[0], 0));
+      const Itot = Math.max(1, lots.reduce((a, [, v]) => a + v[1], 0));
+      const shareRatio = vPoolTotal / Vtot;
+      const minScore = state.stats ? state.stats.minScore : 1;
+      const sigmaLocal = Math.max(1.8, (state.stats ? state.stats.std : 6) * 0.45);
+      const aheadFrac = pool.filter(c => c.nota > score).length / Npool;
+      const mult4y = 1 + state.desistenciaBase + state.expansao4Anos;
+
+      const rows = lots.map(([name, [vCity, iCity]]) => {
+        const vMod = vCity * shareRatio;
+        const nEst = Math.max(0.5, Npool * (iCity / Itot));
+        const comp = iCity / Math.max(1, vCity);
+        const fillRatio = vMod / nEst;
+
+        const rBase = clamp(Math.round(Npool * Math.min(1, fillRatio)), 1, Npool);
+        const rOpt = clamp(Math.round(Npool * Math.min(1, fillRatio * 1.35)), 1, Npool);
+        const rCons = clamp(Math.round(Npool * Math.min(1, fillRatio * 0.85)), 1, Npool);
+
+        const cutBase = fillRatio >= 1 ? minScore : pool[rBase - 1].nota;
+        const cutOpt = fillRatio * 1.35 >= 1 ? minScore : pool[rOpt - 1].nota;
+        const cutCons = pool[rCons - 1].nota;
+
+        let prob = 0;
+        if (score >= minScore) {
+          if (fillRatio >= 1) {
+            prob = 0.999;
+          } else {
+            const z = (score - cutBase) / sigmaLocal;
+            prob = clamp(normalCDF(z), 0.002, 0.999);
+          }
+        }
+
+        const aheadEst = nEst * aheadFrac;
+        const availImed = Math.max(0, vMod - aheadEst);
+        const avail4y = Math.max(0, vMod * mult4y - aheadEst);
+        const hitsCutoff = score >= cutBase && score >= minScore;
+
+        return { name, vCity, vMod, iCity, comp, nEst, cutOpt, cutBase, cutCons, prob, availImed, avail4y, hitsCutoff, fillRatio };
+      });
+
+      rows.sort((a, b) => a.cutBase - b.cutBase || b.vCity - a.vCity);
+      return { rows, Vtot, vPoolTotal, minScore };
+    }
+
+    function renderCityEstimator() {
+      const notaEl = document.getElementById("cityEstNota");
+      const modEl = document.getElementById("cityEstMod");
+      if (!notaEl || !modEl) return;
+
+      let score = parseFloat(String(notaEl.value).replace(",", "."));
+      if (isNaN(score) || score < 1 || score > 90) {
+        score = state.stats ? Math.round(state.stats.median * 10) / 10 : 60;
+        notaEl.value = score;
+      }
+      const mod = modEl.value || "ampla";
+      const { rows } = computeCityEstimates(score, mod);
+
+      const badge = document.getElementById("cityEstCargoBadge");
+      if (badge) badge.textContent = `${state.cargoLabel} • Nota ${fmtDec(score, Number.isInteger(score) ? 0 : 1)}`;
+
+      const hitCities = rows.filter(r => r.hitsCutoff).length;
+      const totImedAvail = rows.reduce((a, r) => a + r.availImed, 0);
+      const tot4yAvail = rows.reduce((a, r) => a + r.avail4y, 0);
+      const bestCity = rows[0];
+
+      document.getElementById("cityKpiCidades").textContent = `${hitCities} de ${rows.length}`;
+      document.getElementById("cityKpiCidadesSub").textContent = hitCities > 0
+        ? `Atinge o corte base em ${Math.round((hitCities / Math.max(1, rows.length)) * 100)}% das lotações`
+        : "Abaixo do corte base imediato nas cidades (ver 4 anos)";
+      document.getElementById("cityKpiVagasImed").textContent = `~${fmtNum(Math.round(totImedAvail))} vagas`;
+      document.getElementById("cityKpiVagasImedSub").textContent = `Estimativa de saldo imediato para nota ${fmtDec(score, 1)}`;
+      document.getElementById("cityKpiVagas4a").textContent = `~${fmtNum(Math.round(tot4yAvail))} vagas`;
+      document.getElementById("cityKpiVagas4aSub").textContent = "Considerando rotatividade e vacâncias em 4 anos";
+      if (bestCity) {
+        document.getElementById("cityKpiMenorCorte").textContent = `${fmtDec(bestCity.cutBase, 1)} pts`;
+        document.getElementById("cityKpiMenorCorteSub").textContent = `${bestCity.name} (${fmtDec(bestCity.comp, 1)}/vaga)`;
+      }
+
+      const tbody = document.getElementById("cityTableBody");
+      tbody.innerHTML = rows.map(r => {
+        const tier = getSemanticTier(r.prob);
+        const probPill = `<span class="status-pill ${tier.pillClass}" style="font-size:0.75rem;">${fmtPct(r.prob)}</span>`;
+        const canSimCity = Boolean(POLO_CONFIG[r.name]);
+        return `
+          <tr class="${r.hitsCutoff ? "highlight-row" : ""}">
+            <td><strong>${r.name}</strong></td>
+            <td class="tabular">${fmtNum(r.vCity)}${mod !== "ampla" ? ` <span style="color:#64748b;font-size:0.75rem;">(~${fmtDec(r.vMod, 1)} cota)</span>` : ""}</td>
+            <td class="tabular">${fmtNum(r.iCity)} <span style="color:#64748b;font-size:0.75rem;">(${fmtDec(r.comp, 1)}/vaga)</span></td>
+            <td class="tabular">~${fmtNum(Math.round(r.nEst))}</td>
+            <td class="tabular">
+              <span style="color:#15803d;font-weight:600;">${fmtDec(r.cutOpt, 1)}</span>
+              &harr; <strong>${fmtDec(r.cutBase, 1)}</strong> &harr;
+              <span style="color:#b91c1c;font-weight:600;">${fmtDec(r.cutCons, 1)}</span>
+            </td>
+            <td>${probPill}</td>
+            <td class="tabular"><strong>~${fmtNum(Math.round(r.availImed))}</strong> <span style="color:#64748b;font-size:0.76rem;">/ ~${fmtNum(Math.round(r.avail4y))}</span></td>
+            <td>${canSimCity ? `<button type="button" class="btn-sim-row btn-sim-city" data-city="${r.name}">Simular</button>` : "--"}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
     // Inicialização de Eventos
     function initApp() {
       const form = document.getElementById("simForm");
@@ -3386,6 +3590,12 @@
         state.tablePage = 1;
         renderTable();
         const curScore = parseFloat(notaInput.value.trim().replace(",", "."));
+        if (!isNaN(curScore) && curScore >= 1 && curScore <= 90) {
+          document.getElementById("cityEstNota").value = curScore;
+        } else if (state.stats) {
+          document.getElementById("cityEstNota").value = Math.round(state.stats.median * 10) / 10;
+        }
+        renderCityEstimator();
         if (state.lastSim && !isNaN(curScore) && curScore >= 1 && curScore <= 90) {
           renderSimulation(runSimulation(curScore, modSelect.value));
         }
@@ -3638,6 +3848,30 @@
         const cand = state.candidates[rk - 1];
         if (cand) {
           selectCandidateRecord(cand);
+          document.getElementById("resultsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+
+      // Controles do Estimador por Cidades
+      document.getElementById("btnCalcCityEst").addEventListener("click", renderCityEstimator);
+      document.getElementById("cityEstMod").addEventListener("change", renderCityEstimator);
+      document.getElementById("cityEstNota").addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); renderCityEstimator(); }
+      });
+      document.getElementById("cityTableBody").addEventListener("click", e => {
+        const btn = e.target.closest(".btn-sim-city[data-city]");
+        if (!btn) return;
+        const city = btn.dataset.city;
+        if (POLO_CONFIG[city]) {
+          poloSelect.value = city;
+          state.poloKey = city;
+        }
+        const estScore = parseFloat(String(document.getElementById("cityEstNota").value).replace(",", "."));
+        const estMod = document.getElementById("cityEstMod").value || "ampla";
+        if (!isNaN(estScore) && estScore >= 1 && estScore <= 90) {
+          notaInput.value = String(estScore).replace(".", ",");
+          modSelect.value = estMod;
+          renderSimulation(runSimulation(estScore, estMod));
           document.getElementById("resultsSection").scrollIntoView({ behavior: "smooth", block: "start" });
         }
       });
