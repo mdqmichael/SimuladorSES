@@ -1,6 +1,6 @@
 # 📊 Simulador de Convocação — Concurso Público (SES/SECAD-TO 2026)
 
-Aplicação web moderna, responsiva, rápida e de arquivo único (**HTML5, CSS3, JavaScript ES6+ e Chart.js**) desenvolvida para estimativa atuarial/estatística de probabilidade e prazo de convocação em concursos públicos, pré-calibrada com os **3.765 aprovados oficiais de Técnico em Enfermagem** do **Edital nº 001/2026 — SECAD/SES-TO (FGV Conhecimento)**.
+Aplicação web moderna, responsiva, rápida e de arquivo único (**HTML5, CSS3, JavaScript ES6+ e Chart.js**) desenvolvida para estimativa atuarial/estatística de probabilidade e prazo de convocação em concursos públicos, pré-calibrada com os **37.041 aprovados oficiais dos 72 cargos/especialidades** (Técnico em Enfermagem, Enfermeiro, Médico e RQE, Psicólogo, etc.) do **Edital nº 001/2026 — SECAD/SES-TO (FGV Conhecimento)**, com vagas reais por cota e por lotação.
 
 🔗 **Acesse online:** [https://mdqmichael.github.io/SimuladorSES/](https://mdqmichael.github.io/SimuladorSES/)
 
