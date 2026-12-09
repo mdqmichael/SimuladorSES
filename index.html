@@ -728,11 +728,11 @@
     .pill-med { background: var(--med-100); color: var(--med-700); }
     .pill-pes { background: var(--pes-100); color: var(--pes-700); }
 
-    /* 3 PROBABILITY CARDS */
+    /* 4 PROBABILITY CARDS */
     .prob-cards-grid {
       display: grid;
-      grid-template-columns: 1.2fr 1fr 1fr;
-      gap: 1.1rem;
+      grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      gap: 1rem;
       margin-bottom: 1.35rem;
     }
 
@@ -909,24 +909,26 @@
 
     .scen-metrics {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.6rem;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.45rem;
       background: rgba(255, 255, 255, 0.78);
-      padding: 0.7rem 0.8rem;
+      padding: 0.65rem 0.7rem;
       border-radius: var(--radius-sm);
       border: 1px solid rgba(15, 23, 42, 0.06);
     }
 
     .scen-metric-item span {
       display: block;
-      font-size: 0.7rem;
-      font-weight: 600;
+      font-size: 0.66rem;
+      font-weight: 700;
       text-transform: uppercase;
       color: var(--slate-500);
+      line-height: 1.2;
+      margin-bottom: 2px;
     }
 
     .scen-metric-item strong {
-      font-size: 1.22rem;
+      font-size: 1.12rem;
       font-weight: 800;
       color: var(--slate-900);
     }
@@ -1156,8 +1158,8 @@
 
     .sliders-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 1.25rem;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 1.1rem;
       align-items: center;
     }
 
@@ -1387,7 +1389,10 @@
       .btn-primary {
         grid-column: 1 / -1;
       }
-      .prob-cards-grid, .scenario-grid, .charts-grid {
+      .prob-cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .scenario-grid, .charts-grid {
         grid-template-columns: 1fr;
       }
       .kpi-grid {
@@ -1406,7 +1411,7 @@
       .hero-banner, .hero-body {
         padding: 1.25rem;
       }
-      .input-grid, .kpi-grid {
+      .input-grid, .kpi-grid, .prob-cards-grid {
         grid-template-columns: 1fr;
       }
       .hero-banner h2 {
@@ -1623,7 +1628,7 @@
         <div class="tabular" style="font-size:0.84rem; font-weight:700; color:var(--navy-800);" id="diagRightMeta"></div>
       </div>
 
-      <!-- 3 CARDS DE PROBABILIDADE EM PORCENTAGEM (%) -->
+      <!-- 4 CARDS DE PROBABILIDADE EM PORCENTAGEM (%) -->
       <div class="prob-cards-grid">
         <article class="prob-card featured">
           <div>
@@ -1634,13 +1639,24 @@
             <div class="prob-value tabular val-opt" id="valProbGeral">--%</div>
             <div class="progress-track"><div class="progress-fill fill-opt" id="barProbGeral" style="width:0%"></div></div>
           </div>
-          <p class="prob-foot" id="footProbGeral">Média ponderada atuarial considerando validade inicial e probabilidade histórica de prorrogação.</p>
+          <p class="prob-foot" id="footProbGeral">Média ponderada atuarial considerando validade inicial e prorrogação.</p>
         </article>
 
         <article class="prob-card">
           <div>
             <div class="prob-card-header">
-              <span class="prob-card-title">2. Chance em até 02 Anos</span>
+              <span class="prob-card-title">2. Chance na 1ª Chamada (Homologação)</span>
+            </div>
+            <div class="prob-value tabular val-med" id="valProb1Chamada">--%</div>
+            <div class="progress-track"><div class="progress-fill fill-med" id="barProb1Chamada" style="width:0%"></div></div>
+          </div>
+          <p class="prob-foot" id="footProb1Chamada">1º Lote imediato logo após a homologação do concurso (prevista p/ Fev/2027).</p>
+        </article>
+
+        <article class="prob-card">
+          <div>
+            <div class="prob-card-header">
+              <span class="prob-card-title">3. Chance em até 02 Anos</span>
             </div>
             <div class="prob-value tabular val-med" id="valProb2Anos">--%</div>
             <div class="progress-track"><div class="progress-fill fill-med" id="barProb2Anos" style="width:0%"></div></div>
@@ -1651,7 +1667,7 @@
         <article class="prob-card">
           <div>
             <div class="prob-card-header">
-              <span class="prob-card-title">3. Chance em até 04 Anos</span>
+              <span class="prob-card-title">4. Chance em até 04 Anos</span>
             </div>
             <div class="prob-value tabular val-opt" id="valProb4Anos">--%</div>
             <div class="progress-track"><div class="progress-fill fill-opt" id="barProb4Anos" style="width:0%"></div></div>
@@ -1660,11 +1676,11 @@
         </article>
       </div>
 
-      <!-- MATRIZ RÁPIDA DE CENÁRIOS (02 ANOS VS 04 ANOS) -->
+      <!-- MATRIZ RÁPIDA DE CENÁRIOS (1ª CHAMADA VS 02 ANOS VS 04 ANOS) -->
       <div class="matrix-card">
         <div class="section-head">
-          <h3>Matriz Rápida de Cenários (02 Anos vs. 04 Anos)</h3>
-          <span id="matrixMetaInfo">Projeção estocástica baseada na fila efetiva e rotatividade histórica</span>
+          <h3>Matriz Rápida de Cenários (1ª Chamada Pós-Homologação • 02 Anos • 04 Anos)</h3>
+          <span id="matrixMetaInfo">Projeção estocástica baseada na fila efetiva, LRF e rotatividade histórica</span>
         </div>
 
         <div class="scenario-grid">
@@ -1676,18 +1692,22 @@
             </div>
             <div class="scen-metrics">
               <div class="scen-metric-item">
-                <span>Em até 02 Anos</span>
+                <span>1ª Chamada</span>
+                <strong class="tabular" id="opt1c">--%</strong>
+              </div>
+              <div class="scen-metric-item">
+                <span>Até 02 Anos</span>
                 <strong class="tabular" id="opt2a">--%</strong>
               </div>
               <div class="scen-metric-item">
-                <span>Em até 04 Anos</span>
+                <span>Até 04 Anos</span>
                 <strong class="tabular" id="opt4a">--%</strong>
               </div>
             </div>
             <div class="scen-eta">
               <strong>Prazo estimado:</strong> <span id="optEta">--</span>
             </div>
-            <p class="scen-desc">Alta rotatividade assistencial, ~24% de desistência/não-posse, aposentadorias, substituição acelerada de contratos e chamadas extras no CR.</p>
+            <p class="scen-desc">1º lote robusto logo após homologação (~80% das vagas), alta rotatividade (~24% não-posse), substituição rápida de contratos e chamadas extras no CR.</p>
           </div>
 
           <!-- CENÁRIO MÉDIO / REALISTA -->
@@ -1698,18 +1718,22 @@
             </div>
             <div class="scen-metrics">
               <div class="scen-metric-item">
-                <span>Em até 02 Anos</span>
+                <span>1ª Chamada</span>
+                <strong class="tabular" id="med1c">--%</strong>
+              </div>
+              <div class="scen-metric-item">
+                <span>Até 02 Anos</span>
                 <strong class="tabular" id="med2a">--%</strong>
               </div>
               <div class="scen-metric-item">
-                <span>Em até 04 Anos</span>
+                <span>Até 04 Anos</span>
                 <strong class="tabular" id="med4a">--%</strong>
               </div>
             </div>
             <div class="scen-eta">
               <strong>Prazo estimado:</strong> <span id="medEta">--</span>
             </div>
-            <p class="scen-desc">Média histórica de convocações na saúde estadual: preenchimento integral das vagas + reposição de ~16% de abstenções na posse e vacâncias naturais.</p>
+            <p class="scen-desc">1ª chamada pós-homologação com ~45% das vagas imediatas, seguida de lotes semestrais e reposição média histórica de ~16% de abstenções/vacâncias.</p>
           </div>
 
           <!-- CENÁRIO PESSIMISTA -->
@@ -1720,18 +1744,22 @@
             </div>
             <div class="scen-metrics">
               <div class="scen-metric-item">
-                <span>Em até 02 Anos</span>
+                <span>1ª Chamada</span>
+                <strong class="tabular" id="pes1c">--%</strong>
+              </div>
+              <div class="scen-metric-item">
+                <span>Até 02 Anos</span>
                 <strong class="tabular" id="pes2a">--%</strong>
               </div>
               <div class="scen-metric-item">
-                <span>Em até 04 Anos</span>
+                <span>Até 04 Anos</span>
                 <strong class="tabular" id="pes4a">--%</strong>
               </div>
             </div>
             <div class="scen-eta">
               <strong>Prazo estimado:</strong> <span id="pesEta">--</span>
             </div>
-            <p class="scen-desc">Chamada restrita estritamente às vagas imediatas do edital em lotes escalonados até o fim da validade, com baixa desistência (~5%).</p>
+            <p class="scen-desc">1ª chamada enxuta (~25% das vagas por trava da LRF) e convocação escalonada restrita às vagas imediatas até o fim da validade.</p>
           </div>
         </div>
       </div>
@@ -1801,8 +1829,8 @@
 
           <!-- GRÁFICO 3: COMPARATIVO DE CENÁRIOS E PROBABILIDADES -->
           <div class="chart-card">
-            <div class="chart-title">Gráfico 3 — Comparativo de Chances por Cenário (02 vs. 04 Anos)</div>
-            <div class="chart-subtitle">Evolução da probabilidade individual entre a validade inicial (24m) e a prorrogação (48m)</div>
+            <div class="chart-title">Gráfico 3 — Comparativo por Cenário (1ª Chamada • 02 • 04 Anos)</div>
+            <div class="chart-subtitle">Evolução da probabilidade logo após homologação (1º lote), em 24 meses e em 48 meses</div>
             <div class="chart-canvas-wrap">
               <canvas id="chartScenarioComp"></canvas>
             </div>
@@ -1831,19 +1859,26 @@
         <div class="whatif-card">
           <div class="section-head">
             <h3>Análise de Sensibilidade ("What-If") — Ajuste Fino de Premissas</h3>
-            <span>Simule em tempo real o impacto de desistências na posse e expansão de chamadas</span>
+            <span>Simule o tamanho do 1º lote na homologação, desistências na posse e vacâncias extras</span>
           </div>
           <div class="sliders-grid">
             <div class="slider-group">
+              <label for="sliderLote1">
+                <span>1ª Chamada Pós-Homologação (% Vagas)</span>
+                <strong class="tabular" id="lblLote1">45%</strong>
+              </label>
+              <input type="range" id="sliderLote1" min="15" max="100" step="5" value="45" />
+            </div>
+            <div class="slider-group">
               <label for="sliderDesistencia">
-                <span>Taxa Média de Desistência / Não-Posse (Cenário Base)</span>
+                <span>Desistência / Não-Posse (Cenário Base)</span>
                 <strong class="tabular" id="lblDesistencia">16%</strong>
               </label>
               <input type="range" id="sliderDesistencia" min="0" max="40" step="1" value="16" />
             </div>
             <div class="slider-group">
               <label for="sliderExpansao">
-                <span>Reposição Extra por Vacâncias / Novos Leitos em 4 Anos</span>
+                <span>Vacâncias / Novos Leitos em 4 Anos</span>
                 <strong class="tabular" id="lblExpansao">16%</strong>
               </label>
               <input type="range" id="sliderExpansao" min="0" max="60" step="1" value="16" />
@@ -1993,6 +2028,7 @@
       stats: null,
       selectedCandidate: null,
       lastSim: null,
+      lote1Base: 0.45,
       desistenciaBase: 0.16,
       expansao4Anos: 0.16,
       biOpen: false,
@@ -2270,27 +2306,28 @@
       document.getElementById("headerBadgeCargo").textContent = `${state.cargoLabel} • ${fmtNum(V0)} Vagas`;
     }
 
-    // Curva temporal acumulada C_s(t) para meses t = 0..48
-    function getCumulativeCallsAtMonth(t, mu24, mu48) {
+    // Curva temporal acumulada C_s(t) iniciando na 1ª Chamada Pós-Homologação (Mês 1 = mu1) até Mês 48
+    function getCumulativeCallsAtMonth(t, mu1, mu24, mu48) {
       if (t <= 0) return 0;
+      if (t <= 1) return mu1;
       if (t <= 24) {
-        const u = Math.max(0.02, (t - 0.6) / 23.4);
-        return mu24 * Math.pow(u, 0.78);
+        const u = (t - 1) / 23;
+        return mu1 + Math.max(0, mu24 - mu1) * Math.pow(u, 0.84);
       }
       const v = (t - 24) / 24;
-      return mu24 + (mu48 - mu24) * Math.pow(v, 0.88);
+      return mu24 + Math.max(0, mu48 - mu24) * Math.pow(v, 0.88);
     }
 
     // Estima o mês em que a curva C_s(t) cruza a posição efetiva K
-    function estimateCallingMonth(K, mu24, mu48) {
-      if (K <= 0) return 1;
+    function estimateCallingMonth(K, mu1, mu24, mu48) {
+      if (K <= 0 || K <= mu1) return 1;
       if (K > mu48) return null;
-      for (let m = 1; m <= 48; m++) {
-        const cNow = getCumulativeCallsAtMonth(m, mu24, mu48);
+      for (let m = 2; m <= 48; m++) {
+        const cNow = getCumulativeCallsAtMonth(m, mu1, mu24, mu48);
         if (cNow >= K) {
-          const cPrev = getCumulativeCallsAtMonth(m - 1, mu24, mu48);
+          const cPrev = getCumulativeCallsAtMonth(m - 1, mu1, mu24, mu48);
           const frac = cNow > cPrev ? (K - cPrev) / (cNow - cPrev) : 0;
-          return Math.max(1, m - 1 + frac);
+          return Math.max(1.1, m - 1 + frac);
         }
       }
       return 48;
@@ -2303,11 +2340,11 @@
         if (prob48 >= 0.05) return "Remoto (apenas se houver chamada extraordinária > 44m)";
         return "Sem previsão de alcance neste cenário";
       }
-      const mLow = Math.max(1, Math.floor(monthFloat - 1));
+      if (monthFloat <= 1.05) return "1ª Chamada Imediata (Logo após Homologação)";
+      const mLow = Math.max(2, Math.floor(monthFloat - 1));
       const mHigh = Math.min(48, Math.ceil(monthFloat + 2));
       const fase = monthFloat <= 24 ? "Validade Inicial" : "Prorrogação (+2 anos)";
-      if (mLow <= 2) return `1º Lote Imediato (Meses 1 a ${Math.max(3, mHigh)} • ${fase})`;
-      return `Entre o ${mLow}º e o ${mHigh}º mês (${fase})`;
+      return `Entre o ${mLow}º e o ${mHigh}º mês pós-homologação (${fase})`;
     }
 
     // Motor Principal de Simulação Estatística por Nota + Modalidade
@@ -2400,29 +2437,45 @@
       const tieStd = (Math.abs(kEnd - kStart) * regMult) / Math.sqrt(12);
 
       // Parâmetros dos 3 Cenários calibrados com escalonamento fiscal (LRF), incerteza de lotação regional (Anexo II) e sliders What-If
+      const l1Base = state.lote1Base;
       const dBase = state.desistenciaBase; // padrão 0.16
       const eBase = state.expansao4Anos;   // padrão 0.16
       const deltaShift = (dBase - 0.16) + 0.5 * (eBase - 0.16);
 
       // Desvio estrutural combina risco fiscal/escalonamento de lotes + variância de concentração por município de lotação
       const regSdFactor = state.poloKey === "estadual" ? 0.31 : 0.27;
+      const l1SdBase = state.poloKey === "estadual" ? 0.22 : 0.19;
+
+      const pessMu1 = V0 * clamp(0.55 * l1Base, 0.10, 0.90);
+      const medMu1  = V0 * clamp(l1Base, 0.15, 1.00);
+      const otimMu1 = V0 * clamp(Math.max(l1Base + 0.25, 1.75 * l1Base), 0.30, 1.05);
+
+      const pessMu24 = Math.max(pessMu1 * 1.05, V0 * clamp(0.50 + 0.35 * deltaShift, 0.30, 1.00));
+      const medMu24  = Math.max(medMu1 * 1.08,  V0 * clamp(0.62 + dBase, 0.45, 1.45));
+      const otimMu24 = Math.max(otimMu1 * 1.08, V0 * clamp(0.83 + 1.35 * dBase, 0.70, 1.85));
 
       const scenarios = {
         pess: {
-          mu24: V0 * clamp(0.50 + 0.35 * deltaShift, 0.30, 0.95),
-          mu48: V0 * clamp(0.85 + 0.45 * (dBase - 0.16), 0.65, 1.15),
+          mu1: pessMu1,
+          mu24: pessMu24,
+          mu48: Math.max(pessMu24 * 1.05, V0 * clamp(0.85 + 0.45 * (dBase - 0.16), 0.65, 1.20)),
+          sd1: V0 * (l1SdBase - 0.03),
           sd24: V0 * (regSdFactor - 0.01),
           sd48: V0 * regSdFactor
         },
         med: {
-          mu24: V0 * clamp(0.62 + dBase, 0.45, 1.35),
-          mu48: V0 * clamp(0.80 + dBase + eBase, 0.70, 1.90),
+          mu1: medMu1,
+          mu24: medMu24,
+          mu48: Math.max(medMu24 * 1.08, V0 * clamp(0.80 + dBase + eBase, 0.70, 1.95)),
+          sd1: V0 * l1SdBase,
           sd24: V0 * (regSdFactor + 0.01),
           sd48: V0 * (regSdFactor + 0.03)
         },
         otim: {
-          mu24: V0 * clamp(0.83 + 1.35 * dBase, 0.70, 1.80),
-          mu48: V0 * clamp(0.96 + 1.45 * dBase + 1.55 * eBase, 0.95, 2.45),
+          mu1: otimMu1,
+          mu24: otimMu24,
+          mu48: Math.max(otimMu24 * 1.10, V0 * clamp(0.96 + 1.45 * dBase + 1.55 * eBase, 0.95, 2.50)),
+          sd1: V0 * (l1SdBase + 0.03),
           sd24: V0 * (regSdFactor + 0.03),
           sd48: V0 * (regSdFactor + 0.05)
         }
@@ -2434,25 +2487,29 @@
         return clamp(normalCDF((mu - kMid) / Math.max(1, totalSd)), 0, 0.998);
       }
 
-      const pPes24 = calcProb(scenarios.pess.mu24, scenarios.pess.sd24);
+      const pPes1  = calcProb(scenarios.pess.mu1, scenarios.pess.sd1);
+      const pPes24 = Math.max(pPes1, calcProb(scenarios.pess.mu24, scenarios.pess.sd24));
       const pPes48 = Math.max(pPes24, calcProb(scenarios.pess.mu48, scenarios.pess.sd48));
 
-      const pMed24 = Math.max(pPes24, calcProb(scenarios.med.mu24, scenarios.med.sd24));
+      const pMed1  = Math.max(pPes1, calcProb(scenarios.med.mu1, scenarios.med.sd1));
+      const pMed24 = Math.max(pMed1, pPes24, calcProb(scenarios.med.mu24, scenarios.med.sd24));
       const pMed48 = Math.max(pMed24, pPes48, calcProb(scenarios.med.mu48, scenarios.med.sd48));
 
-      const pOpt24 = Math.max(pMed24, calcProb(scenarios.otim.mu24, scenarios.otim.sd24));
+      const pOpt1  = Math.max(pMed1, calcProb(scenarios.otim.mu1, scenarios.otim.sd1));
+      const pOpt24 = Math.max(pOpt1, pMed24, calcProb(scenarios.otim.mu24, scenarios.otim.sd24));
       const pOpt48 = Math.max(pOpt24, pMed48, calcProb(scenarios.otim.mu48, scenarios.otim.sd48));
 
       // Mistura Bayesiana Ponderada (25% Pessimista, 50% Realista/Médio, 25% Otimista)
+      const prob1Chamada = isEliminated ? 0 : (0.25 * pPes1 + 0.50 * pMed1 + 0.25 * pOpt1);
       const prob2Anos = isEliminated ? 0 : (0.25 * pPes24 + 0.50 * pMed24 + 0.25 * pOpt24);
       const prob4Anos = isEliminated ? 0 : (0.25 * pPes48 + 0.50 * pMed48 + 0.25 * pOpt48);
       // Probabilidade Geral ponderando risco de não prorrogação ou contingenciamento parcial (75% ciclo 4a / 25% ciclo 2a)
-      const probGeral = isEliminated ? 0 : (0.75 * prob4Anos + 0.25 * prob2Anos);
+      const probGeral = isEliminated ? 0 : Math.max(prob1Chamada, 0.75 * prob4Anos + 0.25 * prob2Anos);
 
       // Estimativa de Mês de Chamada por Cenário
-      const mOpt = isEliminated ? null : estimateCallingMonth(kMid, scenarios.otim.mu24, scenarios.otim.mu48);
-      const mMed = isEliminated ? null : estimateCallingMonth(kMid, scenarios.med.mu24, scenarios.med.mu48);
-      const mPes = isEliminated ? null : estimateCallingMonth(kMid, scenarios.pess.mu24, scenarios.pess.mu48);
+      const mOpt = isEliminated ? null : estimateCallingMonth(kMid, scenarios.otim.mu1, scenarios.otim.mu24, scenarios.otim.mu48);
+      const mMed = isEliminated ? null : estimateCallingMonth(kMid, scenarios.med.mu1, scenarios.med.mu24, scenarios.med.mu48);
+      const mPes = isEliminated ? null : estimateCallingMonth(kMid, scenarios.pess.mu1, scenarios.pess.mu24, scenarios.pess.mu48);
 
       // Percentil e Z-Score
       const belowCount = cands.filter(c => c.nota < score - 1e-6).length;
@@ -2480,13 +2537,14 @@
         modalityTotal,
         kMid,
         probGeral,
+        prob1Chamada,
         prob2Anos,
         prob4Anos,
         scenarios,
         probs: {
-          pPes24, pPes48,
-          pMed24, pMed48,
-          pOpt24, pOpt48
+          pPes1, pPes24, pPes48,
+          pMed1, pMed24, pMed48,
+          pOpt1, pOpt24, pOpt48
         },
         months: { mOpt, mMed, mPes },
         percentile,
@@ -2520,6 +2578,7 @@
       resSec.classList.add("visible");
 
       const tierGeral = getSemanticTier(sim.probGeral);
+      const tier1c = getSemanticTier(sim.prob1Chamada);
       const tier2a = getSemanticTier(sim.prob2Anos);
       const tier4a = getSemanticTier(sim.prob4Anos);
 
@@ -2564,7 +2623,15 @@
       badgeGeral.className = "status-pill " + tierGeral.pillClass;
       badgeGeral.textContent = tierGeral.label;
 
-      // Card 2: 2 Anos
+      // Card 2: 1ª Chamada Pós-Homologação
+      const elVal1c = document.getElementById("valProb1Chamada");
+      elVal1c.textContent = fmtPct(sim.prob1Chamada);
+      elVal1c.className = "prob-value tabular " + tier1c.valClass;
+      const elBar1c = document.getElementById("barProb1Chamada");
+      elBar1c.style.width = (sim.prob1Chamada * 100).toFixed(1) + "%";
+      elBar1c.className = "progress-fill " + tier1c.fillClass;
+
+      // Card 3: 2 Anos
       const elVal2 = document.getElementById("valProb2Anos");
       elVal2.textContent = fmtPct(sim.prob2Anos);
       elVal2.className = "prob-value tabular " + tier2a.valClass;
@@ -2572,7 +2639,7 @@
       elBar2.style.width = (sim.prob2Anos * 100).toFixed(1) + "%";
       elBar2.className = "progress-fill " + tier2a.fillClass;
 
-      // Card 3: 4 Anos
+      // Card 4: 4 Anos
       const elVal4 = document.getElementById("valProb4Anos");
       elVal4.textContent = fmtPct(sim.prob4Anos);
       elVal4.className = "prob-value tabular " + tier4a.valClass;
@@ -2581,24 +2648,27 @@
       elBar4.className = "progress-fill " + tier4a.fillClass;
 
       // Matriz Rápida de Cenários
+      document.getElementById("opt1c").textContent = fmtPct(sim.probs.pOpt1);
       document.getElementById("opt2a").textContent = fmtPct(sim.probs.pOpt24);
       document.getElementById("opt4a").textContent = fmtPct(sim.probs.pOpt48);
       document.getElementById("optEta").textContent = formatEtaText(sim.months.mOpt, sim.probs.pOpt48, sim.isEliminated);
-      document.getElementById("optReachTag").textContent = `Até ~${fmtNum(sim.scenarios.otim.mu48)} chamados`;
+      document.getElementById("optReachTag").textContent = `1º lote ~${fmtNum(sim.scenarios.otim.mu1)} • 4a ~${fmtNum(sim.scenarios.otim.mu48)}`;
 
+      document.getElementById("med1c").textContent = fmtPct(sim.probs.pMed1);
       document.getElementById("med2a").textContent = fmtPct(sim.probs.pMed24);
       document.getElementById("med4a").textContent = fmtPct(sim.probs.pMed48);
       document.getElementById("medEta").textContent = formatEtaText(sim.months.mMed, sim.probs.pMed48, sim.isEliminated);
-      document.getElementById("medReachTag").textContent = `Até ~${fmtNum(sim.scenarios.med.mu48)} chamados`;
+      document.getElementById("medReachTag").textContent = `1º lote ~${fmtNum(sim.scenarios.med.mu1)} • 4a ~${fmtNum(sim.scenarios.med.mu48)}`;
 
+      document.getElementById("pes1c").textContent = fmtPct(sim.probs.pPes1);
       document.getElementById("pes2a").textContent = fmtPct(sim.probs.pPes24);
       document.getElementById("pes4a").textContent = fmtPct(sim.probs.pPes48);
       document.getElementById("pesEta").textContent = formatEtaText(sim.months.mPes, sim.probs.pPes48, sim.isEliminated);
-      document.getElementById("pesReachTag").textContent = `Até ~${fmtNum(sim.scenarios.pess.mu48)} chamados`;
+      document.getElementById("pesReachTag").textContent = `1º lote ~${fmtNum(sim.scenarios.pess.mu1)} • 4a ~${fmtNum(sim.scenarios.pess.mu48)}`;
 
       // Link de compartilhamento no WhatsApp
       const shareUrl = window.location.href.split("#")[0];
-      const shareText = `Simulei minha nota (${fmtDec(sim.score)} pts - ${state.cargoLabel}) no Simulador Estatístico SES-TO 2026:\n• Probabilidade Geral: ${fmtPct(sim.probGeral)}\n• Até 2 Anos: ${fmtPct(sim.prob2Anos)} | Até 4 Anos: ${fmtPct(sim.prob4Anos)}\nCalcule a sua também: ${shareUrl}`;
+      const shareText = `Simulei minha nota (${fmtDec(sim.score)} pts - ${state.cargoLabel}) no Simulador Estatístico SES-TO 2026:\n• Probabilidade Geral: ${fmtPct(sim.probGeral)}\n• 1ª Chamada (Pós-Homologação): ${fmtPct(sim.prob1Chamada)}\n• Até 2 Anos: ${fmtPct(sim.prob2Anos)} | Até 4 Anos: ${fmtPct(sim.prob4Anos)}\nCalcule a sua também: ${shareUrl}`;
       document.getElementById("btnShareWa").href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
       // Atualiza KPIs da Etapa 2
@@ -2875,19 +2945,31 @@
           labels: ["Cenário Pessimista", "Cenário Médio (Realista)", "Cenário Otimista"],
           datasets: [
             {
-              label: "Em até 02 Anos (24 meses)",
+              label: "1ª Chamada (Homologação)",
+              data: [
+                Number((sim.probs.pPes1 * 100).toFixed(1)),
+                Number((sim.probs.pMed1 * 100).toFixed(1)),
+                Number((sim.probs.pOpt1 * 100).toFixed(1))
+              ],
+              backgroundColor: ["rgba(220, 38, 38, 0.25)", "rgba(217, 119, 6, 0.25)", "rgba(5, 150, 105, 0.25)"],
+              borderColor: ["#dc2626", "#d97706", "#059669"],
+              borderWidth: 1.5,
+              borderRadius: 5
+            },
+            {
+              label: "Em até 02 Anos (24m)",
               data: [
                 Number((sim.probs.pPes24 * 100).toFixed(1)),
                 Number((sim.probs.pMed24 * 100).toFixed(1)),
                 Number((sim.probs.pOpt24 * 100).toFixed(1))
               ],
-              backgroundColor: ["rgba(220, 38, 38, 0.55)", "rgba(217, 119, 6, 0.55)", "rgba(5, 150, 105, 0.55)"],
+              backgroundColor: ["rgba(220, 38, 38, 0.60)", "rgba(217, 119, 6, 0.60)", "rgba(5, 150, 105, 0.60)"],
               borderColor: ["#dc2626", "#d97706", "#059669"],
               borderWidth: 1.5,
-              borderRadius: 6
+              borderRadius: 5
             },
             {
-              label: "Em até 04 Anos (Prorrogação 48m)",
+              label: "Em até 04 Anos (48m)",
               data: [
                 Number((sim.probs.pPes48 * 100).toFixed(1)),
                 Number((sim.probs.pMed48 * 100).toFixed(1)),
@@ -2896,7 +2978,7 @@
               backgroundColor: ["#dc2626", "#f59e0b", "#10b981"],
               borderColor: ["#b91c1c", "#b45309", "#047857"],
               borderWidth: 1.5,
-              borderRadius: 6
+              borderRadius: 5
             }
           ]
         },
@@ -2907,12 +2989,13 @@
             legend: {
               position: "top",
               labels: {
-                boxWidth: 14,
-                font: { size: 11, weight: "600" },
+                boxWidth: 13,
+                font: { size: 10.5, weight: "600" },
                 generateLabels(chart) {
+                  const fills = ["rgba(30, 58, 95, 0.18)", "rgba(30, 58, 95, 0.52)", "#0b192c"];
                   return chart.data.datasets.map((ds, i) => ({
                     text: ds.label,
-                    fillStyle: i === 0 ? "rgba(30, 58, 95, 0.35)" : "#0b192c",
+                    fillStyle: fills[i] || "#0b192c",
                     strokeStyle: "#0b192c",
                     lineWidth: 1.2,
                     hidden: !chart.isDatasetVisible(i),
@@ -2945,11 +3028,11 @@
       if (state.charts.timeline) state.charts.timeline.destroy();
 
       const months = Array.from({ length: 48 }, (_, i) => i + 1);
-      const labels = months.map(m => `Mês ${m}`);
+      const labels = months.map(m => m === 1 ? "Mês 1 (1ª Chamada)" : `Mês ${m}`);
 
-      const optCurve = months.map(m => Math.round(getCumulativeCallsAtMonth(m, sim.scenarios.otim.mu24, sim.scenarios.otim.mu48)));
-      const medCurve = months.map(m => Math.round(getCumulativeCallsAtMonth(m, sim.scenarios.med.mu24, sim.scenarios.med.mu48)));
-      const pesCurve = months.map(m => Math.round(getCumulativeCallsAtMonth(m, sim.scenarios.pess.mu24, sim.scenarios.pess.mu48)));
+      const optCurve = months.map(m => Math.round(getCumulativeCallsAtMonth(m, sim.scenarios.otim.mu1, sim.scenarios.otim.mu24, sim.scenarios.otim.mu48)));
+      const medCurve = months.map(m => Math.round(getCumulativeCallsAtMonth(m, sim.scenarios.med.mu1, sim.scenarios.med.mu24, sim.scenarios.med.mu48)));
+      const pesCurve = months.map(m => Math.round(getCumulativeCallsAtMonth(m, sim.scenarios.pess.mu1, sim.scenarios.pess.mu24, sim.scenarios.pess.mu48)));
 
       // Pontos de cruzamento exatos onde o candidato é chamado
       function buildCrossDataset(monthFloat, label, color) {
@@ -3410,12 +3493,15 @@
       });
 
       // Sliders What-If
+      const slLote1 = document.getElementById("sliderLote1");
       const slDes = document.getElementById("sliderDesistencia");
       const slExp = document.getElementById("sliderExpansao");
 
       function onSliderChange() {
+        state.lote1Base = Number(slLote1.value) / 100;
         state.desistenciaBase = Number(slDes.value) / 100;
         state.expansao4Anos = Number(slExp.value) / 100;
+        document.getElementById("lblLote1").textContent = slLote1.value + "%";
         document.getElementById("lblDesistencia").textContent = slDes.value + "%";
         document.getElementById("lblExpansao").textContent = slExp.value + "%";
         if (state.lastSim) {
@@ -3423,10 +3509,12 @@
         }
       }
 
+      slLote1.addEventListener("input", onSliderChange);
       slDes.addEventListener("input", onSliderChange);
       slExp.addEventListener("input", onSliderChange);
 
       document.getElementById("btnResetSliders").addEventListener("click", () => {
+        slLote1.value = 45;
         slDes.value = 16;
         slExp.value = 16;
         onSliderChange();
