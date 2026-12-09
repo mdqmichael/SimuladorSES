@@ -2362,8 +2362,18 @@
       const quilosAll = cands.filter(c => c.isQuilo);
       const indigsAll = cands.filter(c => c.isIndig);
 
-      // Pré-calcula a posição sequencial de cada candidato (estadual e dentro de seu município/cota)
+      // Mapa de vagas da Ampla Efetiva por município
+      const cfgCargo = getCargoCfg(state.cargoKey);
+      const lotEntries = Object.entries(cfgCargo.lot || {}).filter(([, v]) => v[0] > 0);
+      const VlotTot = Math.max(1, lotEntries.reduce((a, [, v]) => a + v[0], 0));
+      const cityVAmplaMap = {};
+      lotEntries.forEach(([cname, [vCity]]) => {
+        cityVAmplaMap[cname] = Math.max(0, Math.round(vCity * (vAmplaEff / VlotTot)));
+      });
+
+      // Pré-calcula posição bruta, entrada direta na Ampla e fila efetiva da cota (estadual e municipal)
       let cN = 0, cP = 0, cQ = 0, cI = 0, cA = 0;
+      let eN = 0, eP = 0, eQ = 0, eI = 0;
       const cityCounters = {};
       cands.forEach(c => {
         c.rankNegro = c.isNegro ? ++cN : null;
@@ -2372,14 +2382,27 @@
         c.rankIndig = c.isIndig ? ++cI : null;
         c.rankAmplaOnly = (!c.isNegro && !c.isPcd && !c.isQuilo && !c.isIndig) ? ++cA : null;
 
+        c.entrouAmplaDireto = c.rank <= amplaCutoffRank;
+        c.effRankNegro = (c.isNegro && !c.entrouAmplaDireto) ? ++eN : null;
+        c.effRankPcd = (c.isPcd && !c.entrouAmplaDireto) ? ++eP : null;
+        c.effRankQuilo = (c.isQuilo && !c.entrouAmplaDireto) ? ++eQ : null;
+        c.effRankIndig = (c.isIndig && !c.entrouAmplaDireto) ? ++eI : null;
+
         if (c.city) {
-          const cc = cityCounters[c.city] || (cityCounters[c.city] = { tot: 0, n: 0, p: 0, q: 0, i: 0, a: 0 });
+          const cc = cityCounters[c.city] || (cityCounters[c.city] = { tot: 0, n: 0, p: 0, q: 0, i: 0, a: 0, en: 0, ep: 0, eq: 0, ei: 0 });
           c.cityRank = ++cc.tot;
           c.cityRankNegro = c.isNegro ? ++cc.n : null;
           c.cityRankPcd = c.isPcd ? ++cc.p : null;
           c.cityRankQuilo = c.isQuilo ? ++cc.q : null;
           c.cityRankIndig = c.isIndig ? ++cc.i : null;
           c.cityRankAmplaOnly = (!c.isNegro && !c.isPcd && !c.isQuilo && !c.isIndig) ? ++cc.a : null;
+
+          const vAmplaCity = cityVAmplaMap[c.city] ?? Math.round(vAmplaEff / Math.max(1, lotEntries.length || 1));
+          c.entrouAmplaDiretoCity = c.cityRank <= vAmplaCity;
+          c.cityEffRankNegro = (c.isNegro && !c.entrouAmplaDiretoCity) ? ++cc.en : null;
+          c.cityEffRankPcd = (c.isPcd && !c.entrouAmplaDiretoCity) ? ++cc.ep : null;
+          c.cityEffRankQuilo = (c.isQuilo && !c.entrouAmplaDiretoCity) ? ++cc.eq : null;
+          c.cityEffRankIndig = (c.isIndig && !c.entrouAmplaDiretoCity) ? ++cc.ei : null;
         }
       });
       cands.forEach(c => {
@@ -2409,6 +2432,7 @@
         vIndig,
         revertedTotal,
         amplaCutoffRank,
+        cityVAmplaMap,
         cutoffs: {
           ampla: amplaCutoffScore,
           negro: Math.min(amplaCutoffScore, negroCutoffScore),
@@ -2650,12 +2674,31 @@
       const distCorte = score - cutoffMod;
       const distCR = score - minScore;
 
-      // Posição real no município selecionado (ou no município do candidato)
+      // Posição real no município selecionado (ou no município do candidato) + subida na cota afirmativa
+      const entrouAmplaDireto = rankMid <= qa.amplaCutoffRank;
+      let modDirectAmplaCount = 0, modEffRank = null;
+      if (modality !== "ampla" && qa.hasQuotas) {
+        const filterFn = c =>
+          (modality === "negro" && c.isNegro) ||
+          (modality === "pcd" && c.isPcd) ||
+          (modality === "quilombola" && c.isQuilo) ||
+          (modality === "indigena" && c.isIndig);
+        const modListAll = cands.filter(filterFn);
+        modDirectAmplaCount = modListAll.filter(c => c.rank <= qa.amplaCutoffRank).length;
+        if (!entrouAmplaDireto && modalityRank) {
+          modEffRank = Math.max(1, modalityRank - modDirectAmplaCount);
+        }
+      }
+
       const activeCityName = (exactCand && exactCand.city) ? exactCand.city : (state.poloKey !== "estadual" ? state.poloKey : null);
       let cityRank = null, cityTotal = 0, cityModRank = null, cityModTotal = 0;
+      let cityVAmpla = 0, cityEntrouAmplaDireto = false, cityDirectModCount = 0, cityModEffRank = null;
       if (activeCityName) {
         const cityList = cands.filter(c => c.city === activeCityName);
         cityTotal = cityList.length;
+        cityVAmpla = (qa.cityVAmplaMap && qa.cityVAmplaMap[activeCityName] !== undefined)
+          ? qa.cityVAmplaMap[activeCityName]
+          : Math.round(qa.vAmplaEff / Math.max(1, Object.keys(qa.cityVAmplaMap || {}).length || 1));
         if (cityTotal > 0) {
           if (exactCand && exactCand.city === activeCityName && exactCand.cityRank) {
             cityRank = exactCand.cityRank;
@@ -2664,6 +2707,7 @@
             const ce = cityList.filter(c => Math.abs(c.nota - score) <= 1e-6).length;
             cityRank = ce > 0 ? Math.round((ch + 1 + ch + ce) / 2) : ch + 1;
           }
+          cityEntrouAmplaDireto = cityRank <= cityVAmpla;
           if (modality !== "ampla") {
             const cModList = cityList.filter(c =>
               (modality === "negro" && c.isNegro) ||
@@ -2672,6 +2716,7 @@
               (modality === "indigena" && c.isIndig)
             );
             cityModTotal = cModList.length;
+            cityDirectModCount = cModList.filter(c => c.cityRank <= cityVAmpla).length;
             if (cityModTotal > 0) {
               if (exactCand && exactCand.city === activeCityName) {
                 const idx = cModList.findIndex(c => c.insc === exactCand.insc);
@@ -2681,6 +2726,9 @@
                 const mh = cModList.filter(c => c.nota > score + 1e-6).length;
                 const me = cModList.filter(c => Math.abs(c.nota - score) <= 1e-6).length;
                 cityModRank = me > 0 ? Math.round((mh + 1 + mh + me) / 2) : mh + 1;
+              }
+              if (!cityEntrouAmplaDireto && cityModRank) {
+                cityModEffRank = Math.max(1, cityModRank - cityDirectModCount);
               }
             }
           }
@@ -2692,11 +2740,18 @@
         modality,
         isEliminated,
         exactCand,
+        entrouAmplaDireto,
+        modDirectAmplaCount,
+        modEffRank,
         activeCityName,
         cityRank,
         cityTotal,
         cityModRank,
         cityModTotal,
+        cityVAmpla,
+        cityEntrouAmplaDireto,
+        cityDirectModCount,
+        cityModEffRank,
         rankStart,
         rankEnd,
         rankMid,
@@ -2770,17 +2825,23 @@
           : `Faixa ${fmtNum(sim.rankStart)}º a ${fmtNum(sim.rankEnd)}º (~${fmtNum(sim.rankMid)}º)`;
         const namePrefix = sim.exactCand ? `${sim.exactCand.nome} • ` : "";
         const cityHead = sim.activeCityName && sim.cityRank
-          ? (sim.cityModRank
-            ? ` • ${fmtNum(sim.cityModRank)}º ${MODALITY_NAMES[sim.modality]} em ${sim.activeCityName} (${fmtNum(sim.cityRank)}º geral no município)`
+          ? (sim.modality !== "ampla" && sim.cityModRank
+            ? (sim.cityEntrouAmplaDireto
+              ? ` • Entrou Direto na Ampla em ${sim.activeCityName} (${fmtNum(sim.cityRank)}º/${fmtNum(sim.cityTotal)})`
+              : ` • ${fmtNum(sim.cityModEffRank)}º Efetivo na Cota em ${sim.activeCityName} (${fmtNum(sim.cityModRank)}º bruto; ${fmtNum(sim.cityDirectModCount)} na Ampla)`)
             : ` • ${fmtNum(sim.cityRank)}º em ${sim.activeCityName} (de ${fmtNum(sim.cityTotal)})`)
           : "";
         document.getElementById("diagHeadline").textContent = `${namePrefix}Nota ${fmtDec(sim.score)} pts • ${posText}${cityHead}`;
         const modDetail = sim.modality !== "ampla" && sim.modalityRank
-          ? ` | Estadual na ${MODALITY_NAMES[sim.modality]}: ~${fmtNum(sim.modalityRank)}º de ${fmtNum(sim.modalityTotal)}`
+          ? (sim.entrouAmplaDireto
+            ? ` | Estadual: Entrou Direto pela Ampla (${fmtNum(sim.modalityRank)}º bruto na ${MODALITY_NAMES[sim.modality]})`
+            : ` | Estadual na ${MODALITY_NAMES[sim.modality]}: ${fmtNum(sim.modEffRank)}º efetivo na cota (${fmtNum(sim.modalityRank)}º bruto; ${fmtNum(sim.modDirectAmplaCount)} entraram direto pela Ampla)`)
           : ` | Modalidade: ${MODALITY_NAMES[sim.modality]}`;
         const citySub = sim.activeCityName && sim.cityRank
-          ? (sim.cityModRank
-            ? ` | Município (${sim.activeCityName}): ${fmtNum(sim.cityModRank)}º na cota (de ${fmtNum(sim.cityModTotal)}) e ${fmtNum(sim.cityRank)}º geral (de ${fmtNum(sim.cityTotal)})`
+          ? (sim.modality !== "ampla" && sim.cityModRank
+            ? (sim.cityEntrouAmplaDireto
+              ? ` | Município (${sim.activeCityName}): Entra Direto na Ampla (${fmtNum(sim.cityRank)}º de ${fmtNum(sim.cityVAmpla)} vagas Ampla, sem consumir vaga da cota)`
+              : ` | Município (${sim.activeCityName}): ${fmtNum(sim.cityModEffRank)}º efetivo na cota afirmativa (era ${fmtNum(sim.cityModRank)}º bruto — subiu ${fmtNum(sim.cityDirectModCount)} posições porque entraram direto na Ampla; ${fmtNum(sim.cityRank)}º geral de ${fmtNum(sim.cityTotal)})`)
             : ` | Município (${sim.activeCityName}): ${fmtNum(sim.cityRank)}º de ${fmtNum(sim.cityTotal)} aprovados`)
           : "";
         document.getElementById("diagSubtext").textContent = (insideImmediate
@@ -3446,31 +3507,61 @@
 
       tbody.innerHTML = slice.map(c => {
         const isHi = exactInsc ? (c.insc === exactInsc) : (userScore !== null && Math.abs(c.nota - userScore) < 1e-6);
+        const isCotista = c.isNegro || c.isPcd || c.isQuilo || c.isIndig;
+        const effTags = [];
+        if (c.effRankPcd) effTags.push(`${fmtNum(c.effRankPcd)}º PcD`);
+        if (c.effRankNegro) effTags.push(`${fmtNum(c.effRankNegro)}º Negro`);
+        if (c.effRankQuilo) effTags.push(`${fmtNum(c.effRankQuilo)}º Quil.`);
+        if (c.effRankIndig) effTags.push(`${fmtNum(c.effRankIndig)}º Indíg.`);
+
+        const rawTags = [];
+        if (c.rankPcd) rawTags.push(`${fmtNum(c.rankPcd)}º PcD`);
+        if (c.rankNegro) rawTags.push(`${fmtNum(c.rankNegro)}º Negro`);
+        if (c.rankQuilo) rawTags.push(`${fmtNum(c.rankQuilo)}º Quil.`);
+        if (c.rankIndig) rawTags.push(`${fmtNum(c.rankIndig)}º Indíg.`);
+
         let quotaBadge = "";
         if (c.quotaRank) {
-          quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:700;">${fmtNum(c.quotaRank)}º</span>`;
-        } else {
-          const tags = [];
-          if (c.rankPcd) tags.push(`${fmtNum(c.rankPcd)}º PcD`);
-          if (c.rankNegro) tags.push(`${fmtNum(c.rankNegro)}º Negro`);
-          if (c.rankQuilo) tags.push(`${fmtNum(c.rankQuilo)}º Quil.`);
-          if (c.rankIndig) tags.push(`${fmtNum(c.rankIndig)}º Indíg.`);
-          if (tags.length) {
-            quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:700;">${tags.join(" • ")}</span>`;
+          const subTag = isCotista
+            ? (c.entrouAmplaDireto
+              ? ` <span style="display:inline-block;padding:0.1rem 0.4rem;border-radius:999px;background:#dcfce7;color:#166534;font-size:0.72rem;font-weight:700;">Direto Ampla</span>`
+              : (effTags.length ? ` <span style="color:#64748b;font-size:0.73rem;">(${effTags[0]} efet.)</span>` : ""))
+            : "";
+          quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:700;">${fmtNum(c.quotaRank)}º</span>${subTag}`;
+        } else if (isCotista) {
+          if (c.entrouAmplaDireto) {
+            quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#dcfce7;color:#166534;font-weight:700;">Direto Ampla</span> <span style="color:#64748b;font-size:0.73rem;">(${rawTags.join(" • ")})</span>`;
           } else {
-            quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:600;">${c.rankAmplaOnly ? fmtNum(c.rankAmplaOnly) + "º Ampla" : "Ampla"}</span>`;
+            quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:700;">${effTags.join(" • ")} efet.</span> <span style="color:#64748b;font-size:0.73rem;">(${rawTags.join(" • ")} bruto)</span>`;
+          }
+        } else {
+          quotaBadge = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:600;">${c.rankAmplaOnly ? fmtNum(c.rankAmplaOnly) + "º Ampla" : "Ampla"}</span>`;
+        }
+
+        const cityEffTags = [];
+        if (c.cityEffRankPcd) cityEffTags.push(`${fmtNum(c.cityEffRankPcd)}º PcD`);
+        if (c.cityEffRankNegro) cityEffTags.push(`${fmtNum(c.cityEffRankNegro)}º Negro`);
+        if (c.cityEffRankQuilo) cityEffTags.push(`${fmtNum(c.cityEffRankQuilo)}º Quil.`);
+        if (c.cityEffRankIndig) cityEffTags.push(`${fmtNum(c.cityEffRankIndig)}º Indíg.`);
+
+        const cityRawTags = [];
+        if (c.cityRankPcd) cityRawTags.push(`${fmtNum(c.cityRankPcd)}º PcD`);
+        if (c.cityRankNegro) cityRawTags.push(`${fmtNum(c.cityRankNegro)}º Negro`);
+        if (c.cityRankQuilo) cityRawTags.push(`${fmtNum(c.cityRankQuilo)}º Quil.`);
+        if (c.cityRankIndig) cityRawTags.push(`${fmtNum(c.cityRankIndig)}º Indíg.`);
+
+        let cityPosHtml = `<span style="color:#94a3b8;">--</span>`;
+        if (c.cityRank) {
+          if (isCotista) {
+            if (c.entrouAmplaDiretoCity) {
+              cityPosHtml = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#dcfce7;color:#166534;font-weight:700;">Direto Ampla</span> <span style="color:#64748b;font-size:0.73rem;">(${cityRawTags.join(" • ")} • ${fmtNum(c.cityRank)}º/${fmtNum(c.cityTotal)})</span>`;
+            } else {
+              cityPosHtml = `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#ecfdf5;color:#047857;font-weight:700;">${cityEffTags.join(" • ")} efet.</span> <span style="color:#64748b;font-size:0.73rem;">(${cityRawTags.join(" • ")} bruto • ${fmtNum(c.cityRank)}º/${fmtNum(c.cityTotal)})</span>`;
+            }
+          } else {
+            cityPosHtml = `<span style="font-weight:600;color:#334155;">${fmtNum(c.cityRank)}º</span> <span style="color:#64748b;font-size:0.75rem;">de ${fmtNum(c.cityTotal)}</span>`;
           }
         }
-        const cityTags = [];
-        if (c.cityRankPcd) cityTags.push(`${fmtNum(c.cityRankPcd)}º PcD`);
-        if (c.cityRankNegro) cityTags.push(`${fmtNum(c.cityRankNegro)}º Negro`);
-        if (c.cityRankQuilo) cityTags.push(`${fmtNum(c.cityRankQuilo)}º Quil.`);
-        if (c.cityRankIndig) cityTags.push(`${fmtNum(c.cityRankIndig)}º Indíg.`);
-        const cityPosHtml = c.cityRank
-          ? (cityTags.length
-            ? `<span style="display:inline-block;padding:0.15rem 0.5rem;border-radius:999px;background:#ecfdf5;color:#047857;font-weight:700;">${cityTags.join(" • ")}</span> <span style="color:#64748b;font-size:0.75rem;">(${fmtNum(c.cityRank)}º/${fmtNum(c.cityTotal)})</span>`
-            : `<span style="font-weight:600;color:#334155;">${fmtNum(c.cityRank)}º</span> <span style="color:#64748b;font-size:0.75rem;">de ${fmtNum(c.cityTotal)}</span>`)
-          : `<span style="color:#94a3b8;">--</span>`;
         return `
           <tr class="${isHi ? "highlight-row" : ""}">
             <td class="tabular">${quotaBadge}</td>
@@ -3578,13 +3669,19 @@
 
       const rows = lots.map(([name, [vCity, iCity]]) => {
         const comp = iCity / Math.max(1, vCity);
-        const cityPool = hasCityData ? pool.filter(c => c.city === name) : pool;
-        const cityNeg = hasCityData ? poolNeg.filter(c => c.city === name) : poolNeg;
-        const cityPcd = hasCityData ? poolPcd.filter(c => c.city === name) : poolPcd;
+        const cityPoolAll = hasCityData ? pool.filter(c => c.city === name) : pool;
+        const cityNegAll = hasCityData ? poolNeg.filter(c => c.city === name) : poolNeg;
+        const cityPcdAll = hasCityData ? poolPcd.filter(c => c.city === name) : poolPcd;
 
-        const sel = calcCityCutBand(cityPool, vPoolTotal, vCity, Vtot, minScore);
-        const neg = calcCityCutBand(cityNeg, vNegTot, vCity, Vtot, minScore);
-        const pcd = calcCityCutBand(cityPcd, vPcdTot, vCity, Vtot, minScore);
+        // Para cotas afirmativas, exclui cotistas que já entraram direto na Ampla no município
+        const notDirect = c => hasCityData ? !c.entrouAmplaDiretoCity : !c.entrouAmplaDireto;
+        const cityPoolAff = (mod !== "ampla") ? cityPoolAll.filter(notDirect) : cityPoolAll;
+        const cityNegAff = cityNegAll.filter(notDirect);
+        const cityPcdAff = cityPcdAll.filter(notDirect);
+
+        const sel = calcCityCutBand(cityPoolAff, vPoolTotal, vCity, Vtot, minScore);
+        const neg = calcCityCutBand(cityNegAff, vNegTot, vCity, Vtot, minScore);
+        const pcd = calcCityCutBand(cityPcdAff, vPcdTot, vCity, Vtot, minScore);
 
         let prob = 0;
         if (score >= minScore) {
@@ -3596,15 +3693,16 @@
           }
         }
 
-        const aheadCity = cityPool.filter(c => c.nota > score + 1e-6).length;
-        const equalCity = cityPool.filter(c => Math.abs(c.nota - score) <= 1e-6).length;
-        const belowCity = Math.max(0, cityPool.length - aheadCity - equalCity);
-        const availImed = Math.max(0, sel.vMod - aheadCity);
-        const avail4y = Math.max(0, sel.vMod * mult4y - aheadCity);
+        const aheadCity = cityPoolAll.filter(c => c.nota > score + 1e-6).length;
+        const equalCity = cityPoolAll.filter(c => Math.abs(c.nota - score) <= 1e-6).length;
+        const belowCity = Math.max(0, cityPoolAll.length - aheadCity - equalCity);
+        const aheadAff = cityPoolAff.filter(c => c.nota > score + 1e-6).length;
+        const availImed = Math.max(0, sel.vMod - aheadAff);
+        const avail4y = Math.max(0, sel.vMod * mult4y - aheadAff);
         const hitsCutoff = sel.active ? (score >= sel.cutBase && score >= minScore) : (score >= minScore);
 
         return {
-          name, vCity, vMod: sel.vMod, iCity, comp, nEst: cityPool.length,
+          name, vCity, vMod: sel.vMod, iCity, comp, nEst: cityPoolAll.length,
           aheadCity, equalCity, belowCity,
           cutOpt: sel.cutOpt ?? minScore, cutBase: sel.cutBase ?? minScore, cutCons: sel.cutCons ?? minScore,
           neg, pcd,
