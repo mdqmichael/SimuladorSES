@@ -1999,6 +1999,11 @@
             <div class="kpi-sub" id="cityKpiVagas4aSub">Incluindo desistências e vacâncias projetadas</div>
           </div>
           <div class="kpi-box">
+            <div class="kpi-label">Acima / Abaixo (Lista Geral)</div>
+            <div class="kpi-val tabular" id="cityKpiAcimaAbaixo">--</div>
+            <div class="kpi-sub" id="cityKpiAcimaAbaixoSub">Candidatos com nota maior e menor no cargo/cota</div>
+          </div>
+          <div class="kpi-box">
             <div class="kpi-label">Menor Corte Estimado no Cargo</div>
             <div class="kpi-val tabular" id="cityKpiMenorCorte">--</div>
             <div class="kpi-sub" id="cityKpiMenorCorteSub">Cidade com menor relação candidato/vaga</div>
@@ -2013,6 +2018,7 @@
                 <th>Vagas Oficiais</th>
                 <th>Inscritos (Cand./Vaga)</th>
                 <th>Aprovados Est.</th>
+                <th>Acima / Abaixo (Est.)</th>
                 <th>Faixa de Corte (Otim. ↔ Cons.)</th>
                 <th>Prob. na Cidade</th>
                 <th>Vagas Disp. p/ Nota (Imed. / 4a)</th>
@@ -3438,7 +3444,12 @@
       const shareRatio = vPoolTotal / Vtot;
       const minScore = state.stats ? state.stats.minScore : 1;
       const sigmaLocal = Math.max(1.8, (state.stats ? state.stats.std : 6) * 0.45);
-      const aheadFrac = pool.filter(c => c.nota > score).length / Npool;
+      const abovePool = pool.filter(c => c.nota > score + 1e-6).length;
+      const equalPool = pool.filter(c => Math.abs(c.nota - score) <= 1e-6).length;
+      const belowPool = Math.max(0, pool.length - abovePool - equalPool);
+      const aheadFrac = abovePool / Npool;
+      const equalFrac = equalPool / Npool;
+      const belowFrac = belowPool / Npool;
       const mult4y = 1 + state.desistenciaBase + state.expansao4Anos;
 
       const rows = lots.map(([name, [vCity, iCity]]) => {
@@ -3466,15 +3477,18 @@
         }
 
         const aheadEst = nEst * aheadFrac;
+        const aheadCity = Math.round(aheadEst);
+        const equalCity = Math.round(nEst * equalFrac);
+        const belowCity = Math.max(0, Math.round(nEst * belowFrac));
         const availImed = Math.max(0, vMod - aheadEst);
         const avail4y = Math.max(0, vMod * mult4y - aheadEst);
         const hitsCutoff = score >= cutBase && score >= minScore;
 
-        return { name, vCity, vMod, iCity, comp, nEst, cutOpt, cutBase, cutCons, prob, availImed, avail4y, hitsCutoff, fillRatio };
+        return { name, vCity, vMod, iCity, comp, nEst, aheadCity, equalCity, belowCity, cutOpt, cutBase, cutCons, prob, availImed, avail4y, hitsCutoff, fillRatio };
       });
 
       rows.sort((a, b) => a.cutBase - b.cutBase || b.vCity - a.vCity);
-      return { rows, Vtot, vPoolTotal, minScore };
+      return { rows, Vtot, vPoolTotal, minScore, abovePool, equalPool, belowPool, Npool: pool.length };
     }
 
     function renderCityEstimator() {
@@ -3488,7 +3502,7 @@
         notaEl.value = score;
       }
       const mod = modEl.value || "ampla";
-      const { rows } = computeCityEstimates(score, mod);
+      const { rows, abovePool, equalPool, belowPool, Npool } = computeCityEstimates(score, mod);
 
       const badge = document.getElementById("cityEstCargoBadge");
       if (badge) badge.textContent = `${state.cargoLabel} • Nota ${fmtDec(score, Number.isInteger(score) ? 0 : 1)}`;
@@ -3506,6 +3520,8 @@
       document.getElementById("cityKpiVagasImedSub").textContent = `Estimativa de saldo imediato para nota ${fmtDec(score, 1)}`;
       document.getElementById("cityKpiVagas4a").textContent = `~${fmtNum(Math.round(tot4yAvail))} vagas`;
       document.getElementById("cityKpiVagas4aSub").textContent = "Considerando rotatividade e vacâncias em 4 anos";
+      document.getElementById("cityKpiAcimaAbaixo").innerHTML = `<span style="color:#b91c1c;">&uarr; ${fmtNum(abovePool)}</span> <span style="color:#94a3b8;font-size:0.9rem;">|</span> <span style="color:#15803d;">&darr; ${fmtNum(belowPool)}</span>`;
+      document.getElementById("cityKpiAcimaAbaixoSub").textContent = `${fmtNum(equalPool)} empatado(s) na nota ${fmtDec(score, 1)} • Total: ${fmtNum(Npool)}`;
       if (bestCity) {
         document.getElementById("cityKpiMenorCorte").textContent = `${fmtDec(bestCity.cutBase, 1)} pts`;
         document.getElementById("cityKpiMenorCorteSub").textContent = `${bestCity.name} (${fmtDec(bestCity.comp, 1)}/vaga)`;
@@ -3516,12 +3532,14 @@
         const tier = getSemanticTier(r.prob);
         const probPill = `<span class="status-pill ${tier.pillClass}" style="font-size:0.75rem;">${fmtPct(r.prob)}</span>`;
         const canSimCity = Boolean(POLO_CONFIG[r.name]);
+        const eqTag = r.equalCity > 0 ? ` <span style="color:#64748b;font-size:0.74rem;">(=${fmtNum(r.equalCity)})</span>` : "";
         return `
           <tr class="${r.hitsCutoff ? "highlight-row" : ""}">
             <td><strong>${r.name}</strong></td>
             <td class="tabular">${fmtNum(r.vCity)}${mod !== "ampla" ? ` <span style="color:#64748b;font-size:0.75rem;">(~${fmtDec(r.vMod, 1)} cota)</span>` : ""}</td>
             <td class="tabular">${fmtNum(r.iCity)} <span style="color:#64748b;font-size:0.75rem;">(${fmtDec(r.comp, 1)}/vaga)</span></td>
             <td class="tabular">~${fmtNum(Math.round(r.nEst))}</td>
+            <td class="tabular"><span style="color:#b91c1c;font-weight:700;">&uarr; ${fmtNum(r.aheadCity)}</span> <span style="color:#94a3b8;">|</span> <span style="color:#15803d;font-weight:700;">&darr; ${fmtNum(r.belowCity)}</span>${eqTag}</td>
             <td class="tabular">
               <span style="color:#15803d;font-weight:600;">${fmtDec(r.cutOpt, 1)}</span>
               &harr; <strong>${fmtDec(r.cutBase, 1)}</strong> &harr;
