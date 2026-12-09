@@ -2010,6 +2010,8 @@
           </div>
         </div>
 
+        <div id="cityQuotaCutSummary" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:0.75rem; margin-bottom:1rem;"></div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -2019,7 +2021,9 @@
                 <th>Inscritos (Cand./Vaga)</th>
                 <th>Aprovados Est.</th>
                 <th>Acima / Abaixo (Est.)</th>
-                <th>Faixa de Corte (Otim. ↔ Cons.)</th>
+                <th>Faixa de Corte (Sel.)</th>
+                <th>Corte Negros (10%)</th>
+                <th>Corte PcD (10%)</th>
                 <th>Prob. na Cidade</th>
                 <th>Vagas Disp. p/ Nota (Imed. / 4a)</th>
                 <th>Ação</th>
@@ -3421,6 +3425,27 @@
       renderSimulation(sim);
     }
 
+    // Helper para calcular faixa de corte (Otimista, Base, Conservadora) em uma cidade para um pool/cota
+    function calcCityCutBand(pool, vPoolTotal, vCity, iCity, Vtot, Itot, minScoreFallback) {
+      if (!pool || pool.length === 0 || vPoolTotal <= 0) {
+        return { active: false, vMod: 0, nEst: 0, fillRatio: 0, cutOpt: null, cutBase: null, cutCons: null };
+      }
+      const Npool = pool.length;
+      const poolMin = pool[Npool - 1].nota ?? minScoreFallback;
+      const vMod = vCity * (vPoolTotal / Vtot);
+      const nEst = Math.max(0.5, Npool * (iCity / Itot));
+      const fillRatio = vMod / nEst;
+
+      const rBase = clamp(Math.round(Npool * Math.min(1, fillRatio)), 1, Npool);
+      const rOpt = clamp(Math.round(Npool * Math.min(1, fillRatio * 1.35)), 1, Npool);
+      const rCons = clamp(Math.round(Npool * Math.min(1, fillRatio * 0.85)), 1, Npool);
+
+      const cutBase = fillRatio >= 1 ? poolMin : pool[rBase - 1].nota;
+      const cutOpt = fillRatio * 1.35 >= 1 ? poolMin : pool[rOpt - 1].nota;
+      const cutCons = pool[rCons - 1].nota;
+      return { active: true, vMod, nEst, fillRatio, cutOpt, cutBase, cutCons };
+    }
+
     // Estimador Estatístico por Cidade, Faixas de Corte e Vagas Disponíveis por Nota
     function computeCityEstimates(score, mod) {
       const cfg = getCargoCfg(state.cargoKey);
@@ -3438,10 +3463,14 @@
         else if (mod === "ampla") { vPoolTotal = qa.vAmplaEff; }
       }
 
+      const poolNeg = qa ? qa.negrosAll : [];
+      const vNegTot = qa ? qa.vNegro : 0;
+      const poolPcd = qa ? qa.pcdsAll : [];
+      const vPcdTot = qa ? qa.vPcd : 0;
+
       const Npool = Math.max(1, pool.length);
       const Vtot = Math.max(1, lots.reduce((a, [, v]) => a + v[0], 0));
       const Itot = Math.max(1, lots.reduce((a, [, v]) => a + v[1], 0));
-      const shareRatio = vPoolTotal / Vtot;
       const minScore = state.stats ? state.stats.minScore : 1;
       const sigmaLocal = Math.max(1.8, (state.stats ? state.stats.std : 6) * 0.45);
       const abovePool = pool.filter(c => c.nota > score + 1e-6).length;
@@ -3453,42 +3482,43 @@
       const mult4y = 1 + state.desistenciaBase + state.expansao4Anos;
 
       const rows = lots.map(([name, [vCity, iCity]]) => {
-        const vMod = vCity * shareRatio;
-        const nEst = Math.max(0.5, Npool * (iCity / Itot));
         const comp = iCity / Math.max(1, vCity);
-        const fillRatio = vMod / nEst;
-
-        const rBase = clamp(Math.round(Npool * Math.min(1, fillRatio)), 1, Npool);
-        const rOpt = clamp(Math.round(Npool * Math.min(1, fillRatio * 1.35)), 1, Npool);
-        const rCons = clamp(Math.round(Npool * Math.min(1, fillRatio * 0.85)), 1, Npool);
-
-        const cutBase = fillRatio >= 1 ? minScore : pool[rBase - 1].nota;
-        const cutOpt = fillRatio * 1.35 >= 1 ? minScore : pool[rOpt - 1].nota;
-        const cutCons = pool[rCons - 1].nota;
+        const sel = calcCityCutBand(pool, vPoolTotal, vCity, iCity, Vtot, Itot, minScore);
+        const neg = calcCityCutBand(poolNeg, vNegTot, vCity, iCity, Vtot, Itot, minScore);
+        const pcd = calcCityCutBand(poolPcd, vPcdTot, vCity, iCity, Vtot, Itot, minScore);
 
         let prob = 0;
         if (score >= minScore) {
-          if (fillRatio >= 1) {
+          if (sel.fillRatio >= 1) {
             prob = 0.999;
           } else {
-            const z = (score - cutBase) / sigmaLocal;
+            const z = (score - sel.cutBase) / sigmaLocal;
             prob = clamp(normalCDF(z), 0.002, 0.999);
           }
         }
 
-        const aheadEst = nEst * aheadFrac;
+        const aheadEst = sel.nEst * aheadFrac;
         const aheadCity = Math.round(aheadEst);
-        const equalCity = Math.round(nEst * equalFrac);
-        const belowCity = Math.max(0, Math.round(nEst * belowFrac));
-        const availImed = Math.max(0, vMod - aheadEst);
-        const avail4y = Math.max(0, vMod * mult4y - aheadEst);
-        const hitsCutoff = score >= cutBase && score >= minScore;
+        const equalCity = Math.round(sel.nEst * equalFrac);
+        const belowCity = Math.max(0, Math.round(sel.nEst * belowFrac));
+        const availImed = Math.max(0, sel.vMod - aheadEst);
+        const avail4y = Math.max(0, sel.vMod * mult4y - aheadEst);
+        const hitsCutoff = score >= sel.cutBase && score >= minScore;
 
-        return { name, vCity, vMod, iCity, comp, nEst, aheadCity, equalCity, belowCity, cutOpt, cutBase, cutCons, prob, availImed, avail4y, hitsCutoff, fillRatio };
+        return {
+          name, vCity, vMod: sel.vMod, iCity, comp, nEst: sel.nEst,
+          aheadCity, equalCity, belowCity,
+          cutOpt: sel.cutOpt, cutBase: sel.cutBase, cutCons: sel.cutCons,
+          neg, pcd,
+          prob, availImed, avail4y, hitsCutoff, fillRatio: sel.fillRatio
+        };
       });
 
       rows.sort((a, b) => a.cutBase - b.cutBase || b.vCity - a.vCity);
-      return { rows, Vtot, vPoolTotal, minScore, abovePool, equalPool, belowPool, Npool: pool.length };
+      const stateAmpla = calcCityCutBand(state.candidates, qa ? qa.vAmplaEff : state.vagasImediatas, Vtot, Itot, Vtot, Itot, minScore);
+      const stateNeg = calcCityCutBand(poolNeg, vNegTot, Vtot, Itot, Vtot, Itot, minScore);
+      const statePcd = calcCityCutBand(poolPcd, vPcdTot, Vtot, Itot, Vtot, Itot, minScore);
+      return { rows, Vtot, vPoolTotal, minScore, abovePool, equalPool, belowPool, Npool: pool.length, stateAmpla, stateNeg, statePcd, poolNegLen: poolNeg.length, poolPcdLen: poolPcd.length, vNegTot, vPcdTot };
     }
 
     function renderCityEstimator() {
@@ -3502,7 +3532,40 @@
         notaEl.value = score;
       }
       const mod = modEl.value || "ampla";
-      const { rows, abovePool, equalPool, belowPool, Npool } = computeCityEstimates(score, mod);
+      const { rows, abovePool, equalPool, belowPool, Npool, stateAmpla, stateNeg, statePcd, poolNegLen, poolPcdLen, vNegTot, vPcdTot } = computeCityEstimates(score, mod);
+
+      const fmtBand = b => b && b.active
+        ? `<span style="color:#15803d;font-weight:600;">${fmtDec(b.cutOpt, 1)}</span> &harr; <strong>${fmtDec(b.cutBase, 1)}</strong> &harr; <span style="color:#b91c1c;font-weight:600;">${fmtDec(b.cutCons, 1)}</span>`
+        : `<span style="color:#64748b;font-size:0.78rem;">Segue Ampla</span>`;
+
+      const sumEl = document.getElementById("cityQuotaCutSummary");
+      if (sumEl) {
+        const qa = state.quotaAnalysis;
+        const cards = [
+          {
+            title: "Faixa de Corte — Ampla Concorrência",
+            band: fmtBand(stateAmpla),
+            sub: `${fmtNum(qa ? qa.vAmplaEff : state.vagasImediatas)} vagas efetivas • ${fmtNum(state.candidates.length)} aprovados`
+          },
+          {
+            title: "Faixa de Corte — Candidatos Negros (10%)",
+            band: fmtBand(stateNeg),
+            sub: vNegTot > 0 ? `${fmtNum(vNegTot)} vagas reservadas • ${fmtNum(poolNegLen)} aprovados na cota` : "Sem vaga reservada específica neste cargo"
+          },
+          {
+            title: "Faixa de Corte — Deficientes / PcD (10%)",
+            band: fmtBand(statePcd),
+            sub: vPcdTot > 0 ? `${fmtNum(vPcdTot)} vagas reservadas • ${fmtNum(poolPcdLen)} aprovados na cota` : "Sem vaga reservada específica neste cargo"
+          }
+        ];
+        sumEl.innerHTML = cards.map(c => `
+          <div style="background:var(--slate-50); border:1px solid var(--slate-200); border-radius:var(--radius-sm); padding:0.7rem 0.9rem;">
+            <div style="font-size:0.73rem; font-weight:700; color:var(--slate-600); text-transform:uppercase; letter-spacing:0.02em;">${c.title}</div>
+            <div class="tabular" style="font-size:0.95rem; margin:0.25rem 0;">${c.band}</div>
+            <div style="font-size:0.74rem; color:var(--slate-500);">${c.sub}</div>
+          </div>
+        `).join("");
+      }
 
       const badge = document.getElementById("cityEstCargoBadge");
       if (badge) badge.textContent = `${state.cargoLabel} • Nota ${fmtDec(score, Number.isInteger(score) ? 0 : 1)}`;
@@ -3545,6 +3608,8 @@
               &harr; <strong>${fmtDec(r.cutBase, 1)}</strong> &harr;
               <span style="color:#b91c1c;font-weight:600;">${fmtDec(r.cutCons, 1)}</span>
             </td>
+            <td class="tabular">${fmtBand(r.neg)}</td>
+            <td class="tabular">${fmtBand(r.pcd)}</td>
             <td>${probPill}</td>
             <td class="tabular"><strong>~${fmtNum(Math.round(r.availImed))}</strong> <span style="color:#64748b;font-size:0.76rem;">/ ~${fmtNum(Math.round(r.avail4y))}</span></td>
             <td>${canSimCity ? `<button type="button" class="btn-sim-row btn-sim-city" data-city="${r.name}">Simular</button>` : "--"}</td>
